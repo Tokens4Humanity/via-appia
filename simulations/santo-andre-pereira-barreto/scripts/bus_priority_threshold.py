@@ -546,7 +546,7 @@ def evaluate_person_weighted_decision(
 def run_priority_simulation(
     sc: PriorityScenario,
     seed: int,
-    port: int,
+    port: int | None = None,
     record_triggers: bool = False,
 ) -> tuple[dict, list[dict]]:
     """Run one SUMO simulation for scenario sc and seed, returning (metrics_row, trigger_events)."""
@@ -1198,7 +1198,7 @@ def run_priority_simulation(
         return metrics, trigger_events
 
 
-def _worker_task(args: tuple[str, int, int, bool]) -> tuple[dict, list[dict]]:
+def _worker_task(args: tuple[str, int, int | None, bool]) -> tuple[dict, list[dict]]:
     sc_id, seed, port, rec = args
     return run_priority_simulation(SCENARIO_BY_ID[sc_id], seed, port, record_triggers=rec)
 
@@ -1218,14 +1218,11 @@ def run_all(workers: int = 4, fresh: bool = False, ptsp_and_triggers_only: bool 
             if TRIGGERS_JSON.exists() and not ptsp_and_triggers_only:
                 existing_triggers = json.loads(TRIGGERS_JSON.read_text(encoding="utf-8"))
 
-    tasks: list[tuple[str, int, int, bool]] = []
-    port_base = 18500
-    idx = 0
+    tasks: list[tuple[str, int, int | None, bool]] = []
     for sc in SCENARIOS:
         for seed in DEFAULT_SEEDS:
             if (sc.scenario_id, seed) not in existing:
-                tasks.append((sc.scenario_id, seed, port_base + (idx % 400), sc.rule == "always"))
-                idx += 1
+                tasks.append((sc.scenario_id, seed, None, sc.rule == "always"))
 
     print(f"Total target runs: {len(SCENARIOS) * len(DEFAULT_SEEDS)} | Existing: {len(existing)} | Running: {len(tasks)}", flush=True)
     new_triggers = [t for t in existing_triggers if (t["scenario_id"], int(t["seed"])) in existing]
@@ -1926,9 +1923,9 @@ def write_summary_artifacts() -> dict:
 
 def run_pilot(workers: int = 4) -> None:
     """Quick seed-42 live verification of overlap filtering, pedestrian detection, and EXP-04 parity."""
-    r4, trigs = run_priority_simulation(SCENARIO_BY_ID["1.0x_EXP04"], seed=42, port=19861, record_triggers=True)
-    r2, _ = run_priority_simulation(SCENARIO_BY_ID["1.0x_PTSP_L2"], seed=42, port=19862, record_triggers=False)
-    r90, _ = run_priority_simulation(SCENARIO_BY_ID["1.0x_PTSP_L90"], seed=42, port=19863, record_triggers=False)
+    r4, trigs = run_priority_simulation(SCENARIO_BY_ID["1.0x_EXP04"], seed=42, record_triggers=True)
+    r2, _ = run_priority_simulation(SCENARIO_BY_ID["1.0x_PTSP_L2"], seed=42, record_triggers=False)
+    r90, _ = run_priority_simulation(SCENARIO_BY_ID["1.0x_PTSP_L90"], seed=42, record_triggers=False)
 
     print(f"1.0x_EXP04 s42: tsp_granted={r4['tsp_granted']} (exp=109), ext_1h={r4['tsp_ext_1h']}, ear_1h={r4['tsp_ear_1h']}")
     assert r4["tsp_granted"] == 109

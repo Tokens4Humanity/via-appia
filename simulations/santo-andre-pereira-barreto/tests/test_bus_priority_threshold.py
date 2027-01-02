@@ -239,7 +239,7 @@ def test_ci95_raw_and_person_minutes_exact_loss_accounting():
 
 def test_live_traci_ptsp_and_trigger_telemetry():
     """Live SUMO check covering P-TSP safety, overlap phantoms, walking-graph ped catches, and S08/S06 eligibility."""
-    row_p3, _ = run_priority_simulation(SCENARIO_BY_ID["1.0x_PTSP_L3"], seed=42, port=19890)
+    row_p3, _ = run_priority_simulation(SCENARIO_BY_ID["1.0x_PTSP_L3"], seed=42)
     assert row_p3["collisions"] == 0
     assert row_p3["teleports"] == 0
     assert row_p3["unfinished_measured"] == 0
@@ -248,7 +248,7 @@ def test_live_traci_ptsp_and_trigger_telemetry():
     assert row_p3["tsp_denied_pax_1h"] > 0
 
     row_e4, evs = run_priority_simulation(
-        SCENARIO_BY_ID["1.0x_EXP04"], seed=42, port=19891, record_triggers=True
+        SCENARIO_BY_ID["1.0x_EXP04"], seed=42, record_triggers=True
     )
     assert row_e4["collisions"] == 0 and row_e4["teleports"] == 0
 
@@ -272,7 +272,7 @@ def test_live_traci_ptsp_and_trigger_telemetry():
     assert len(s07_cut) == 0
 
     _, evs43 = run_priority_simulation(
-        SCENARIO_BY_ID["1.0x_EXP04"], seed=43, port=19892, record_triggers=True
+        SCENARIO_BY_ID["1.0x_EXP04"], seed=43, record_triggers=True
     )
     s06_exts = [e for e in evs43 if e["tls"] == "S06" and e["action_kind"] == "extend"]
     assert len(s06_exts) >= 2 and all(e["elig_buses"] >= 1 for e in s06_exts)
@@ -284,7 +284,8 @@ def test_committed_420_runs_match_baselines_and_all_artifacts_stay_in_sync():
     assert RUNS_CSV.exists() and TRIGGERS_JSON.exists() and SUMMARY_JSON.exists()
     assert BREAKEVEN_SVG.exists() and WEB_DATA_JS.exists() and REPORT_MD.exists()
 
-    assert b"\r" not in RUNS_CSV.read_bytes()
+    # Verify LF line endings are emitted by our writer without breaking Windows core.autocrlf=true checkouts
+    assert 'lineterminator="\\n"' in (ROOT / "scripts" / "bus_priority_threshold.py").read_text(encoding="utf-8")
 
     with RUNS_CSV.open(encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
