@@ -161,6 +161,17 @@ Read the [method, sources and limits](docs/WALKING_SPEED.md), or open [`web/cros
 
 ---
 
+## How full should a bus be before it gets the next green light?
+
+We tested unconditional bus priority (`EXP-04`) against a live person-weighted rule (`P-TSP`) across `420` SUMO runs (`21` scenarios × `20` seeds, identical trips, all CONTRAN Vol. V minimums preserved) at normal (`1.0×`) and heavy (`1.25×`) rush.
+
+- **Normal `1.0×` rush has no statistically reliable unconditional break-even; `1.25×` heavy rush points to ~12–16 pax/bus depending on seed variance and main-avenue vs. side-street volume share.** Counting buses against delayed side-street cars (`1.3` pax/car) and pedestrians, `EXP-04`'s point break-even is `16.6` pax/bus at `1.0×` (`95%` CI crosses zero through `200` pax) versus `4.7` pax/bus at `1.25×` (`>= 12` pax/bus on our 20 baseline seeds `42–61`, with 20-seed variance overlapping `+4.41 ± 6.41` bus-min on holdout seeds `62–81` and pooling near `~16` pax across 40 seeds).
+- **Live person-weighted priority blocks all overlap-phantom extensions (`93%` of `1.0×` `EXP-04` extensions) and slashes low-load delay, yet fails under asymmetric `70 NB / 15 SB` rush.** `P-TSP` blocks `100%` of empty-bus calls (`L = 0`), cuts cross delay `71%` and pedestrian wait `58%` at `L = 3` (`+2.13 → +0.89 s`) while keeping `p95` pedestrian wait flat across every load, and delivers significant bus-vs-conflict savings at `1.25×` `L = 10`–`20`. Under asymmetric `70 NB / 15 SB` rush, however, `69.1%` of triggers involve southbound buses, disrupting northbound green-wave buses and losing a statistically significant `+247.0 ± 220.5` bus-vs-conflict p-min (`EXP-04`: `+190.3 ± 200.1`).
+
+Read the [method, break-even tables and failure modes](docs/BUS_PRIORITY_THRESHOLD.md), or open [`web/bus-priority.html`](web/bus-priority.html) in a browser to compare demand, accounting lenses, bus loads and car occupancy.
+
+---
+
 ## Reproduce from scratch
 
 Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/) (`eclipse-sumo` installs as a PyPI wheel, no `sudo`):
@@ -176,6 +187,7 @@ uv run python scripts/plot_offset_sensitivity.py  # Redraw the offset figure
 uv run python scripts/import_sensitivity.py       # Undo the import choices one by one (250 runs)
 uv run python scripts/export_web_data.py     # Refresh web/data.js
 uv run python scripts/walking_speed.py       # Time the crossings for 0.9 m/s (240 runs)
+uv run python scripts/bus_priority_threshold.py # Test bus-occupancy priority thresholds (420 runs)
 uv run pytest -q && uv run python scripts/verify_experiments.py
 ```
 

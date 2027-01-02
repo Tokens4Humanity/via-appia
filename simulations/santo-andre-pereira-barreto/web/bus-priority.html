@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How full should a bus be before it gets the next green light? · Santo André</title>
+<meta name="description" content="Testing occupancy-based bus priority on Av. Pereira Barreto & Corredor ABD across 420 SUMO runs (20 seeds): break-even passenger loads, side-street queues, 95th-percentile pedestrian wait, and cases where a threshold fails." />
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    --bg: #f8f9fb;
+    --paper: #ffffff;
+    --soft: #f1f4f8;
+    --line: #dde3ea;
+    --line-soft: #eaeff4;
+    --ink: #111827;
+    --muted: #4b5563;
+    --teal: #0b7a6e;
+    --teal-bg: #e7f6f4;
+    --teal-dark: #075950;
+    --warn: #b93822;
+    --warn-bg: #fdf0ed;
+    --amber: #7c4a03;
+    --amber-bg: #fef7e7;
+    --slate: #64748b;
+    --sans: Inter, system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  button, input { font-family: inherit; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans);
+    font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--teal-dark); }
+  :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 20px 20px 48px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .brand {
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--teal); text-decoration: none;
+  }
+  .brand:hover { text-decoration: underline; }
+  .lang-switch {
+    display: inline-flex; flex-shrink: 0; background: var(--paper); border: 1px solid var(--line);
+    border-radius: 999px; padding: 2px;
+  }
+  .lang-btn {
+    border: none; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 700;
+    padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+  .lang-btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  h1 { margin: 0 0 8px; font-size: 31px; line-height: 1.14; letter-spacing: -0.03em; text-wrap: balance; }
+  .lead { margin: 0 0 12px; font-size: 15.5px; color: var(--muted); max-width: 74ch; }
+  .honest-note {
+    display: inline-block; background: var(--amber-bg); border: 1px solid #f2d39b; border-radius: 8px;
+    padding: 7px 11px; font-size: 12.5px; color: var(--amber); line-height: 1.4; margin-bottom: 20px;
+  }
+  .sec-title { margin: 28px 0 4px; font-size: 19px; letter-spacing: -0.02em; }
+  .sec-sub { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); max-width: 82ch; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+
+  .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin-bottom: 18px; }
+  .ctl-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; color: var(--ink); }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { padding: 0; width: 100%; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    display: inline-flex; align-items: center; min-height: 34px; padding: 4px 11px; border-radius: 999px;
+    border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+    font-size: 12.5px; font-weight: 600; line-height: 1.25; cursor: pointer;
+  }
+  .pill:hover { background: var(--soft); }
+  .pill[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+  .diagram-head { margin: 0 0 10px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 16px; line-height: 1.35; }
+  .mix-pill { margin: 0 0 10px; padding: 6px 11px; border-radius: 9px; background: var(--amber-bg); border: 1px solid #f2d39b; color: var(--amber); font-size: 12px; font-weight: 700; display: inline-block; }
+  .mix-pill[hidden] { display: none; }
+  .svg-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #curveSvg { display: block; width: 100%; height: auto; }
+  .scroll-hint { display: none; font-size: 11.5px; color: var(--slate); margin: 0 0 6px; }
+  figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  figure { margin: 0; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+  .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .kpi.highlight { background: var(--teal-bg); border-color: #99d8cf; }
+  .kpi.warn { background: var(--warn-bg); border-color: #f0c2b7; }
+  .kpi-label { font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+  .kpi-dist { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
+  .kpi-main { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .takeaway-banner {
+    margin: 14px 0 0; padding: 11px 14px; background: var(--soft); border-radius: 10px;
+    font-size: 13.5px; line-height: 1.48;
+  }
+
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.6px; }
+  th { text-align: left; font-size: 11.6px; color: var(--muted); font-weight: 600; padding: 8px 8px; vertical-align: bottom; }
+  td, tbody th { padding: 8px 8px; border-top: 1px solid var(--line-soft); font-variant-numeric: tabular-nums; }
+  tr > :first-child { padding-left: 0; }
+  tr > :last-child { padding-right: 0; }
+  .num { text-align: right; white-space: nowrap; }
+  .good { color: var(--teal-dark); font-weight: 700; }
+  .bad { color: var(--warn); font-weight: 700; }
+  .ci { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  .fail-card { background: var(--paper); border: 1.5px solid #e7b5ab; border-radius: 16px; padding: 18px; }
+  .fail-card ul { margin: 8px 0 0; padding-left: 20px; }
+  .fail-card li { margin-bottom: 8px; font-size: 13.8px; }
+
+  details.tech-drawer { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-top: 24px; }
+  details.tech-drawer summary {
+    cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--muted); list-style: none;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  details.tech-drawer summary::-webkit-details-marker { display: none; }
+  details.tech-drawer summary::after { content: "+"; font-family: var(--mono); font-size: 18px; color: var(--teal); }
+  details.tech-drawer[open] summary::after { content: "−"; }
+  .tech-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--muted); }
+  .tech-body ul { margin: 0 0 12px; padding-left: 18px; }
+  .tech-body li { margin-bottom: 6px; }
+  .foot { margin-top: 24px; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 18px; }
+
+  @media (max-width: 720px) {
+    .wrap { padding: 16px 14px 40px; }
+    h1 { font-size: 24px; }
+    .controls, .kpi-grid { grid-template-columns: 1fr; }
+    .card, .fail-card { padding: 14px; }
+    .scroll-hint { display: block; }
+    #curveSvg { min-width: 620px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="brand" id="brand" href="index.html">Santo André · Av. Pereira Barreto &amp; Corredor ABD</a>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn" id="btnPt" aria-pressed="false">PT-BR</button>
+      <button type="button" class="lang-btn" id="btnEn" aria-pressed="true">EN</button>
+    </div>
+  </div>
+
+  <h1 id="title"></h1>
+  <p class="lead" id="lead"></p>
+  <p class="honest-note" id="note"></p>
+
+  <section class="card" aria-labelledby="diagramHead">
+    <div class="controls">
+      <fieldset>
+        <legend class="ctl-head"><span id="demLabel"></span></legend>
+        <div class="pills" id="demPills"></div>
+      </fieldset>
+      <fieldset>
+        <legend class="ctl-head"><span id="lensLabel"></span></legend>
+        <div class="pills" id="lensPills"></div>
+      </fieldset>
+      <fieldset>
+        <legend class="ctl-head"><span id="loadLabel"></span></legend>
+        <div class="pills" id="loadPills"></div>
+      </fieldset>
+      <fieldset>
+        <legend class="ctl-head"><span id="carLabel"></span></legend>
+        <div class="pills" id="carPills"></div>
+      </fieldset>
+    </div>
+
+    <h2 class="diagram-head" id="diagramHead"></h2>
+    <p class="mix-pill" id="mixPill" hidden></p>
+    <p class="scroll-hint" id="svgHint"></p>
+    <figure>
+      <div class="svg-wrap"><svg id="curveSvg" role="img" aria-labelledby="diagramHead"></svg></div>
+      <figcaption id="caption"></figcaption>
+    </figure>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <p class="takeaway-banner" id="takeawayBanner"></p>
+  </section>
+
+  <h2 class="sec-title" id="tblTitle"></h2>
+  <p class="sec-sub" id="tblSub"></p>
+  <section class="card">
+    <p class="scroll-hint" id="tblHint"></p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr id="tblHead"></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <h2 class="sec-title" id="failTitle"></h2>
+  <p class="sec-sub" id="failSub"></p>
+  <section class="fail-card" id="failCard"></section>
+
+  <details class="tech-drawer">
+    <summary id="moreTitle"></summary>
+    <div class="tech-body" id="moreBody"></div>
+  </details>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<script src="bus-priority-data.js"></script>
+<script>
+(function () {
+  const DATA = window.BUS_PRIORITY_DATA;
+  const $ = (id) => document.getElementById(id);
+  const DOCS_URL = "https://github.com/Tokens4Humanity/via-appia/blob/main/simulations/santo-andre-pereira-barreto/docs/BUS_PRIORITY_THRESHOLD.md";
+
+  let lang = new URLSearchParams(location.search).get("lang");
+  if (lang !== "pt" && lang !== "en") lang = (navigator.language || "en").toLowerCase().startsWith("pt") ? "pt" : "en";
+
+  let demand = "1.0x";          // "1.0x" | "1.25x"
+  let lens = "bus_vs_conflict"; // "bus_vs_conflict" | "all_users"
+  let loadKey = "5";            // 1.0x: 0,2,3,5,10,20,30,50,90,MIX | 1.25x: 0,3,5,10,20,40,70
+  let carOcc = "1.3";           // "1.0" | "1.3" | "1.6"
+
+  function n(val, dec) {
+    const s = (Math.abs(val) + 1e-9).toFixed(dec);
+    return (val < 0 && Number(s) !== 0 ? "−" : "") + (lang === "pt" ? s.replace(".", ",") : s);
+  }
+  function signed(val, dec) {
+    return (val > 0 ? "+" : "") + n(val, dec);
+  }
+  function cellCls(val, ci) {
+    if (ci > 0 && val < -ci) return "good";
+    if (ci > 0 && val > ci) return "bad";
+    return "";
+  }
+  function pctDrop(baseVal, newVal) {
+    if (!baseVal) return 0;
+    return Math.round((1 - newVal / baseVal) * 100);
+  }
+
+  const COPY = {
+    en: {
+      brand: "Santo André · Av. Pereira Barreto & Corredor ABD",
+      title: "How full should a bus be before it gets the next green light?",
+      lead: `Comparing No Priority (EXP-02), Always-On Bus Priority (EXP-04), and a Person-Weighted Rule (P-TSP) across ${DATA.runs} SUMO runs (${DATA.exp04_1x_summary.n_seeds} seeds, identical trips) with all CONTRAN Vol. V safety and queue limits preserved.`,
+      note: "Uncalibrated v0.6 simulation (observed OSM roads + ARTESP GTFS bus schedules; assumed car, pedestrian, and passenger loads pending DET e-SIC #12001820269).",
+      demLabel: "Traffic demand",
+      dems: [["1.0x", "Normal rush (1.0×)"], ["1.25x", "Heavy rush (1.25×)"]],
+      lensLabel: "Person-minute accounting lens",
+      lenses: [["bus_vs_conflict", "Bus vs. delayed approaches"], ["all_users", "All road users (incl. main cars)"]],
+      loadLabel: "Assumed bus passenger load",
+      loads1x: [["0", "0 (empty)"], ["2", "2 pax"], ["3", "3 pax"], ["5", "5 pax"], ["10", "10 pax"], ["20", "20 pax"], ["30", "30 pax"], ["50", "50 pax"], ["90", "90 pax"], ["MIX", "Mixed (70 NB / 15 SB)"]],
+      loads125x: [["0", "0 (empty)"], ["3", "3 pax"], ["5", "5 pax"], ["10", "10 pax"], ["20", "20 pax"], ["40", "40 pax"], ["70", "70 pax"]],
+      carLabel: "Assumed car occupancy",
+      cars: [["1.0", "1.0 pax/car"], ["1.3", "1.3 pax/car (default)"], ["1.6", "1.6 pax/car"]],
+      diagramHead: (d, ln, co) => `Δ person-minutes vs. EXP-02 (${d === "1.0x" ? "normal rush" : "1.25× heavy rush"} · ${ln === "bus_vs_conflict" ? "bus vs. delayed cross + peds" : "all road users incl. main cars"} · ${co} pax/car)`,
+      caption: "Negative values save person-minutes compared with the Green Wave alone (EXP-02). Dashed vermilion line and shaded band show Always-On EXP-04 (±95% CI); teal dots with whiskers show live Person-Weighted P-TSP (±95% CI).",
+      svgHint: "Swipe chart sideways to inspect values →",
+      tblHint: "Swipe table sideways to see all columns →",
+      axisX: "Assumed passengers per bus (uniform load L)",
+      axisY: "Δ person-min vs. EXP-02",
+      savedLbl: "Time saved ↓",
+      lostLbl: "Time lost ↑",
+      legExp04: "EXP-04 always-on (±95% CI band)",
+      legPtsp: "P-TSP person-weighted (±95% CI)",
+      legClip: "▲/▼ whisker extends past axis",
+      mixBadge: "Mixed (70 NB / 15 SB) shown in cards & table below (x-axis = uniform loads)",
+      pminUnit: "p-min",
+      tblTitle: "20-seed comparison: person-minutes, longest side-street queue & 95th-pct pedestrian wait",
+      tblSub: "Paired 20-seed differences vs. EXP-02 (seeds 42–61) with exact Student-t 95% intervals. Grants and denials are counted strictly inside the 1-hour [900, 4500 s] rush window. Cells are colored only when the 95% CI excludes zero.",
+      tblCols: ["Rule & bus load", "Grants / Denied (1h)", "Bus vs. conflict", "All road users", "Cross delay", "NB ABD bus", "Max cross Q", "Ped mean / p95"],
+      failTitle: "Four cases where an occupancy threshold fails",
+      failSub: `Empirical failure modes across all ${DATA.runs} SUMO runs — why a single-intersection passenger cutoff is not enough on a coordinated green-wave corridor.`,
+      fails: () => {
+        const be1 = DATA.breakeven_analysis["1.0x_EXP04_vs_EXP02"]["1.3"];
+        const lb1 = DATA.local_breakeven["1.0x_EXP04"];
+        const e4 = DATA.exp04_1x_summary;
+        const l0 = DATA.ptsp_1x_sweep["0"];
+        const l2 = DATA.ptsp_1x_sweep["2"];
+        const l3 = DATA.ptsp_1x_sweep["3"];
+        const l5 = DATA.ptsp_1x_sweep["5"];
+        const l10 = DATA.ptsp_1x_sweep["10"];
+        const l20 = DATA.ptsp_1x_sweep["20"];
+        const l50 = DATA.ptsp_1x_sweep["50"];
+        const mixPt = DATA.mixed_rush_1x["PTSP_MIX_vs_EXP-02"];
+        const mixE4 = DATA.mixed_rush_1x["EXP-04_vs_EXP-02"];
+        const crossCutL2 = pctDrop(e4.paired_vs_base.veh_hours_cross.change, l2.paired_vs_base.veh_hours_cross.change);
+        const pedCutL2 = pctDrop(e4.paired_vs_base.ped_mean_wait_s.change, l2.paired_vs_base.ped_mean_wait_s.change);
+        return [
+          `<b>Local break-even (median ${n(lb1.early.median, 2)} to p90 ${n(lb1.early.p90, 1)} pax) sits far below the 1.0× corridor break-even (${n(be1.point_breakeven_pax, 1)} pax, noisy):</b> At L = 2, P-TSP blocks ${n(l2.means.tsp_denied_pax_1h, 1)} calls/h and cuts cross delay ${crossCutL2}% (+${n(l2.paired_vs_base.veh_hours_cross.change, 3)} h) and pedestrian mean wait ${pedCutL2}% (+${n(l2.paired_vs_base.ped_mean_wait_s.change, 2)} s). Across L = 5–50, 1–2 waiting buses outweigh expected cross arrivals (${n(l5.means.tsp_granted_1h, 1)}–${n(l50.means.tsp_granted_1h, 1)} grants/h), restoring cross delay (+${n(l5.paired_vs_base.veh_hours_cross.change, 3)} to +${n(l50.paired_vs_base.veh_hours_cross.change, 3)} h) and breaking the northbound green wave downstream (+${n(l50.paired_vs_base.veh_hours_abd_nb.change, 3)} to +${n(l10.paired_vs_base.veh_hours_abd_nb.change, 3)} h).`,
+          `<b>Asymmetric peak crowding flips both EXP-04 and local P-TSP net-negative (70 NB / 15 SB):</b> ${n(lb1.direction_shares_pct.sb_involved, 1)}% of measured 1.0× triggers involve southbound buses (${n(lb1.direction_shares_pct.sb_only, 1)}% SB-only, ${n(lb1.direction_shares_pct.both_nb_and_sb, 1)}% both, vs ${n(lb1.direction_shares_pct.nb_only, 1)}% NB-only, ${n(lb1.zero_eligible_buses_pct, 1)}% zero-eligible). Even 15-pax SB buses pass local P-TSP (${n(mixPt.means.tsp_granted_1h, 1)} grants/h), perturbing crowded 70-pax NB buses (+${n(mixPt.paired_vs_base.veh_hours_abd_nb.change, 3)} ± ${n(mixPt.paired_vs_base.veh_hours_abd_nb.ci95, 3)} h) and losing <b>+${n(mixPt.person_minutes_vs_base.bus_vs_conflict_pmin.change, 1)} ± ${n(mixPt.person_minutes_vs_base.bus_vs_conflict_pmin.ci95, 1)} p-min</b> (EXP-04: +${n(mixE4.person_minutes_vs_base.bus_vs_conflict_pmin.change, 1)} ± ${n(mixE4.person_minutes_vs_base.bus_vs_conflict_pmin.ci95, 1)} p-min).`,
+          `<b>Piggybacking main-avenue cars mask empty-bus waste (L = 0):</b> Counting all road users makes EXP-04 point negative even with 0 riders aboard (${signed(be1.all_users_at_L0_mean, 1)} ± ${n(be1.all_users_at_L0_ci95, 1)} p-min) because main cars ride the extra Stage-0 green (${signed(be1.main_car_pmin_mean, 1)} p-min) while cross streets and pedestrians pay (+${n(be1.conflict_pmin_mean, 1)} p-min). Local P-TSP at L = 0 cleanly blocks all ${n(l0.means.tsp_denied_pax_1h, 1)} empty calls/h.`,
+          `<b>High bus loads override live single-pedestrian protection (L ≥ 20):</b> Live walking-graph detection catches ${lb1.early.n_with_observed_ped} early trims with approaching pedestrians (${n(lb1.early.pct_with_observed_ped, 1)}% of 1.0× early triggers), holding mean pedestrian wait to +${n(l3.paired_vs_base.ped_mean_wait_s.change, 2)}..+${n(l10.paired_vs_base.ped_mean_wait_s.change, 2)} s through L = 10. At L ≥ 20, one bus (20 × 8 s = 160 p-s) outweighs a single cut-off pedestrian (~130 p-s), so mean wait jumps from +${n(l10.paired_vs_base.ped_mean_wait_s.change, 2)} to +${n(l20.paired_vs_base.ped_mean_wait_s.change, 2)} s (though p95 wait stays statistically flat across every P-TSP load).`
+        ];
+      },
+      moreTitle: "Local per-trigger break-even math, phantom extensions, per-junction queues & safety log",
+      moreItems: (lb1, lb125, be1, be125) => {
+        const bq = DATA.baseline_1x_means.cross_max_queue_by_tls;
+        const eq = DATA.exp04_1x_summary.means.cross_max_queue_by_tls;
+        const qDelta = DATA.exp04_1x_summary.paired_vs_base.cross_max_queue_veh.change;
+        const phantomPct1 = (lb1.extend_overlap_phantom_n / lb1.extend.n) * 100;
+        const phantomPct125 = (lb125.extend_overlap_phantom_n / lb125.extend.n) * 100;
+        return [
+          `<b>Overlap-phantom extensions in EXP-04:</b> ${lb1.extend_overlap_phantom_n}/${lb1.extend.n} (${n(phantomPct1, 1)}%) of 1.0× and ${lb125.extend_overlap_phantom_n}/${lb125.extend.n} (${n(phantomPct125, 1)}%) of 1.25× EXP-04 extensions fired at S07/S08/S09 for buses whose own link stayed green through a main-overlap stage (0 s saved, while repayment trimmed pedestrian walks). P-TSP's per-link red check blocks these (${n(DATA.ptsp_1x_sweep["50"].means.tsp_denied_pax_1h, 1)}/h denied even at L = 50/90).`,
+          `<b>Local break-even by action (${lb1.total_measured_triggers + lb125.total_measured_triggers} measured-hour EXP-04 triggers):</b> Genuine red-avoiding extensions (${lb1.extend.n_eligible} at 1.0×; ${lb125.extend.n_eligible} at 1.25×) break even at <b>${n(lb1.extend.min, 2)}–${n(lb1.extend.max, 2)} pax</b> (median ${n(lb1.extend.median, 2)} at 1.0×; ${n(lb125.extend.min, 2)}–${n(lb125.extend.max, 2)}, median ${n(lb125.extend.median, 2)} at 1.25×). Early cross-trims break even at <b>${n(lb1.early.median, 2)} pax</b> median, <b>${n(lb1.early.p90, 2)} pax</b> at p90, and up to <b>${n(lb1.early.max, 1)} pax</b> (1.0×) / <b>${n(lb125.early.max, 1)} pax</b> (1.25×) when upstream cross cars (${n(lb1.early.pct_with_observed_cutoff_veh, 1)}% / ${n(lb125.early.pct_with_observed_cutoff_veh, 1)}%) or sidewalk pedestrians (${lb1.early.n_with_observed_ped} / ${lb125.early.n_with_observed_ped}) are visibly cut off.`,
+          `<b>Per-junction vs. corridor-sum max queues (1.0×):</b> Individual junction peaks stay flat — S03 remains the worst junction at ${n(bq.S03, 2)} veh in both EXP-02 and EXP-04 (S09 ${n(bq.S09, 2)}→${n(eq.S09, 2)}, S07 ${n(bq.S07, 2)}→${n(eq.S07, 2)}, S01 ${n(bq.S01, 2)}→${n(eq.S01, 2)}, S02 ${n(bq.S02, 2)}→${n(eq.S02, 2)}, S05 ${n(bq.S05, 2)}→${n(eq.S05, 2)}, S06 ${n(bq.S06, 2)}→${n(eq.S06, 2)}, S08 ${n(bq.S08, 2)} cross demand). The ${signed(qDelta, 2)} veh rise in the corridor-sum peak (${n(DATA.baseline_1x_means.cross_max_queue_veh, 1)}→${n(DATA.exp04_1x_summary.means.cross_max_queue_veh, 1)}) comes from greater temporal overlap across junctions.`,
+          `<b>Safety & parity:</b> Across all ${DATA.runs} runs, there were <b>${DATA.runs_with_collision} collisions</b>, <b>${DATA.runs_with_unfinished_or_uninserted} unfinished/uninserted trips</b>, and <b>${DATA.runs_with_teleport} single-vehicle teleports</b> (0 teleports across all 240 normal 1.0× rush runs; under 1.25× stress: 1 in pre-existing EXP-08 seed 47 and 1 in 1.25× P-TSP L = 3 seed 49, ${DATA.runs - DATA.runs_with_teleport}/${DATA.runs} runs teleport-free). All 60 baseline runs (EXP-02, EXP-04, EXP-08) match results/runs.csv bit-for-bit. Note: 1.25× heavy-rush bus savings show 20-seed variance (clear from 12 pax on seeds 42–61, ~16 pax across 40 seeds in independent holdout checks) and depend on main-avenue vs. side-street car share.`
+        ];
+      }
+    },
+    pt: {
+      brand: "Santo André · Av. Pereira Barreto e Corredor ABD",
+      title: "Quão cheio um ônibus precisa estar para ganhar o próximo sinal verde?",
+      lead: `Comparação entre Sem Prioridade (EXP-02), Prioridade Sempre Ligada (EXP-04) e Prioridade Ponderada por Pessoas (P-TSP) em ${DATA.runs} rodadas no SUMO (${DATA.exp04_1x_summary.n_seeds} sementes, viagens idênticas), preservando todos os limites do CONTRAN Vol. V.`,
+      note: "Simulação v0.6 não calibrada (geometria OSM e horários GTFS ARTESP observados; volumes de carros, pedestres e lotação são suposições pendentes do e-SIC nº 12001820269 ao DET).",
+      demLabel: "Demanda viária",
+      dems: [["1.0x", "Pico normal (1,0×)"], ["1.25x", "Pico carregado (1,25×)"]],
+      lensLabel: "Critério de pessoa-minutos",
+      lenses: [["bus_vs_conflict", "Ônibus vs. transversais e ped."], ["all_users", "Todos os usuários (incl. carros na av.)"]],
+      loadLabel: "Lotação assumida por ônibus",
+      loads1x: [["0", "0 (vazio)"], ["2", "2 pass."], ["3", "3 pass."], ["5", "5 pass."], ["10", "10 pass."], ["20", "20 pass."], ["30", "30 pass."], ["50", "50 pass."], ["90", "90 pass."], ["MIX", "Pico misto (70 Centro / 15 SBC)"]],
+      loads125x: [["0", "0 (vazio)"], ["3", "3 pass."], ["5", "5 pass."], ["10", "10 pass."], ["20", "20 pass."], ["40", "40 pass."], ["70", "70 pass."]],
+      carLabel: "Ocupação assumida por carro",
+      cars: [["1.0", "1,0 pass./carro"], ["1.3", "1,3 pass./carro (padrão)"], ["1.6", "1,6 pass./carro"]],
+      diagramHead: (d, ln, co) => `Δ pessoa-minutos vs. EXP-02 (${d === "1.0x" ? "pico normal" : "pico 1,25×"} · ${ln === "bus_vs_conflict" ? "ônibus vs. transversais + pedestres" : "todos os usuários incl. carros na av."} · ${co.replace(".", ",")} pass./carro)`,
+      caption: "Valores negativos economizam pessoa-minutos frente à onda verde (EXP-02). Linha vermelha tracejada e faixa sombreada mostram a EXP-04 sempre ligada (±IC 95%); pontos verde-petróleo com barras mostram a P-TSP local (±IC 95%).",
+      svgHint: "Arraste o gráfico para o lado →",
+      tblHint: "Arraste a tabela para ver todas as colunas →",
+      axisX: "Passageiros assumidos por ônibus (lotação uniforme L)",
+      axisY: "Δ pessoa-min vs. EXP-02",
+      savedLbl: "Tempo ganho ↓",
+      lostLbl: "Tempo perdido ↑",
+      legExp04: "EXP-04 sempre ligada (faixa ±IC 95%)",
+      legPtsp: "P-TSP ponderada por pessoas (±IC 95%)",
+      legClip: "▲/▼ barra excede a escala",
+      mixBadge: "Pico misto (70 Centro / 15 SBC) nos cartões e tabela abaixo (eixo X = lotação uniforme)",
+      pminUnit: "p-min",
+      tblTitle: "Comparação em 20 sementes: pessoa-minutos, maior fila lateral e espera p95 de pedestres",
+      tblSub: "Diferenças pareadas em 20 sementes vs. EXP-02 (sementes 42–61) com IC 95% Student-t exato. Pedidos concedidos e negados contados estritamente na hora medida [900, 4500 s]. Células coloridas só quando o IC 95% não cruza zero.",
+      tblCols: ["Regra e lotação", "Conced. / Neg. (1h)", "Ônibus vs. conflito", "Todos usuários", "Atraso transv.", "ABD Centro", "Maior fila lat.", "Ped. média / p95"],
+      failTitle: "Quatro casos em que um limiar de lotação falha",
+      failSub: `Modos de falha observados nas ${DATA.runs} rodadas no SUMO — por que um corte de passageiros em um semáforo isolado não basta em um corredor com onda verde.`,
+      fails: () => {
+        const be1 = DATA.breakeven_analysis["1.0x_EXP04_vs_EXP02"]["1.3"];
+        const lb1 = DATA.local_breakeven["1.0x_EXP04"];
+        const e4 = DATA.exp04_1x_summary;
+        const l0 = DATA.ptsp_1x_sweep["0"];
+        const l2 = DATA.ptsp_1x_sweep["2"];
+        const l3 = DATA.ptsp_1x_sweep["3"];
+        const l5 = DATA.ptsp_1x_sweep["5"];
+        const l10 = DATA.ptsp_1x_sweep["10"];
+        const l20 = DATA.ptsp_1x_sweep["20"];
+        const l50 = DATA.ptsp_1x_sweep["50"];
+        const mixPt = DATA.mixed_rush_1x["PTSP_MIX_vs_EXP-02"];
+        const mixE4 = DATA.mixed_rush_1x["EXP-04_vs_EXP-02"];
+        const crossCutL2 = pctDrop(e4.paired_vs_base.veh_hours_cross.change, l2.paired_vs_base.veh_hours_cross.change);
+        const pedCutL2 = pctDrop(e4.paired_vs_base.ped_mean_wait_s.change, l2.paired_vs_base.ped_mean_wait_s.change);
+        return [
+          `<b>Equilíbrio local (mediana ${n(lb1.early.median, 2)} a p90 ${n(lb1.early.p90, 1)} pass.) fica muito abaixo do equilíbrio no corredor em 1,0× (${n(be1.point_breakeven_pax, 1)} pass., ruidoso):</b> Em L = 2, a P-TSP barra ${n(l2.means.tsp_denied_pax_1h, 1)} pedidos/h e reduz em ${crossCutL2}% o atraso lateral (+${n(l2.paired_vs_base.veh_hours_cross.change, 3)} h) e em ${pedCutL2}% a espera média de pedestres (+${n(l2.paired_vs_base.ped_mean_wait_s.change, 2)} s). Em L = 5–50, 1–2 ônibus superam o fluxo local (${n(l5.means.tsp_granted_1h, 1)}–${n(l50.means.tsp_granted_1h, 1)} concessões/h), trazendo de volta o atraso lateral (+${n(l5.paired_vs_base.veh_hours_cross.change, 3)} a +${n(l50.paired_vs_base.veh_hours_cross.change, 3)} h) e quebrando a onda verde sentido Centro (+${n(l50.paired_vs_base.veh_hours_abd_nb.change, 3)} a +${n(l10.paired_vs_base.veh_hours_abd_nb.change, 3)} h).`,
+          `<b>Assimetria de pico torna EXP-04 e P-TSP local negativas (70 Centro / 15 SBC):</b> ${n(lb1.direction_shares_pct.sb_involved, 1)}% dos disparos em 1,0× envolvem ônibus sentido SBC (${n(lb1.direction_shares_pct.sb_only, 1)}% só SBC, ${n(lb1.direction_shares_pct.both_nb_and_sb, 1)}% ambos, vs ${n(lb1.direction_shares_pct.nb_only, 1)}% só Centro, ${n(lb1.zero_eligible_buses_pct, 1)}% sem ônibus elegível). Mesmo ônibus com 15 pass. sentido SBC passam na P-TSP local (${n(mixPt.means.tsp_granted_1h, 1)} concessões/h), atrasando ônibus lotados sentido Centro (+${n(mixPt.paired_vs_base.veh_hours_abd_nb.change, 3)} ± ${n(mixPt.paired_vs_base.veh_hours_abd_nb.ci95, 3)} h) e perdendo <b>+${n(mixPt.person_minutes_vs_base.bus_vs_conflict_pmin.change, 1)} ± ${n(mixPt.person_minutes_vs_base.bus_vs_conflict_pmin.ci95, 1)} p-min</b> (EXP-04: +${n(mixE4.person_minutes_vs_base.bus_vs_conflict_pmin.change, 1)} ± ${n(mixE4.person_minutes_vs_base.bus_vs_conflict_pmin.ci95, 1)} p-min).`,
+          `<b>Carros na avenida mascaram prioridade para ônibus vazio (L = 0):</b> Somando todos os usuários, a EXP-04 aponta economia até com 0 passageiros no ônibus (${signed(be1.all_users_at_L0_mean, 1)} ± ${n(be1.all_users_at_L0_ci95, 1)} p-min) porque carros na avenida aproveitam o verde extra (${signed(be1.main_car_pmin_mean, 1)} p-min) enquanto transversais e pedestres pagam (+${n(be1.conflict_pmin_mean, 1)} p-min). A P-TSP em L = 0 barra todos os ${n(l0.means.tsp_denied_pax_1h, 1)} pedidos vazios/h.`,
+          `<b>Lotações altas (L ≥ 20) superam a proteção ao vivo de um pedestre isolado:</b> A detecção no grafo de calçadas flagra ${lb1.early.n_with_observed_ped} cortes antecipados com pedestres se aproximando (${n(lb1.early.pct_with_observed_ped, 1)}% dos cortes em 1,0×), segurando a espera média em +${n(l3.paired_vs_base.ped_mean_wait_s.change, 2)}..+${n(l10.paired_vs_base.ped_mean_wait_s.change, 2)} s até L = 10. A partir de L = 20, 1 ônibus (20 × 8 s = 160 p-s) pesa mais que 1 pedestre cortado (~130 p-s), e a média sobe de +${n(l10.paired_vs_base.ped_mean_wait_s.change, 2)} para +${n(l20.paired_vs_base.ped_mean_wait_s.change, 2)} s (embora a espera p95 continue estatisticamente neutra em toda a P-TSP).`
+        ];
+      },
+      moreTitle: "Equilíbrio local por ação, extensões fantasma, filas por semáforo e segurança",
+      moreItems: (lb1, lb125, be1, be125) => {
+        const bq = DATA.baseline_1x_means.cross_max_queue_by_tls;
+        const eq = DATA.exp04_1x_summary.means.cross_max_queue_by_tls;
+        const qDelta = DATA.exp04_1x_summary.paired_vs_base.cross_max_queue_veh.change;
+        const phantomPct1 = (lb1.extend_overlap_phantom_n / lb1.extend.n) * 100;
+        const phantomPct125 = (lb125.extend_overlap_phantom_n / lb125.extend.n) * 100;
+        return [
+          `<b>Extensões fantasma de estágio sobreposto na EXP-04:</b> ${lb1.extend_overlap_phantom_n}/${lb1.extend.n} (${n(phantomPct1, 1)}%) em 1,0× e ${lb125.extend_overlap_phantom_n}/${lb125.extend.n} (${n(phantomPct125, 1)}%) em 1,25× dispararam em S07/S08/S09 para ônibus cujo sinal já permanecia verde no estágio seguinte (0 s poupados, enquanto o pagamento encurtou travessias). A checagem por faixa da P-TSP bloqueia isso (${n(DATA.ptsp_1x_sweep["50"].means.tsp_denied_pax_1h, 1)}/h negados mesmo em L = 50/90).`,
+          `<b>Equilíbrio local por ação (${lb1.total_measured_triggers + lb125.total_measured_triggers} disparos na hora medida):</b> Extensões reais que evitam vermelho (${lb1.extend.n_eligible} em 1,0×; ${lb125.extend.n_eligible} em 1,25×) empatam em <b>${n(lb1.extend.min, 2)}–${n(lb1.extend.max, 2)} pass.</b> (mediana ${n(lb1.extend.median, 2)} em 1,0×; ${n(lb125.extend.min, 2)}–${n(lb125.extend.max, 2)}, mediana ${n(lb125.extend.median, 2)} em 1,25×). Cortes antecipados empatam em <b>${n(lb1.early.median, 2)} pass.</b> na mediana, <b>${n(lb1.early.p90, 2)} pass.</b> no p90 e até <b>${n(lb1.early.max, 1)} pass.</b> (1,0×) / <b>${n(lb125.early.max, 1)} pass.</b> (1,25×) quando carros a montante (${n(lb1.early.pct_with_observed_cutoff_veh, 1)}% / ${n(lb125.early.pct_with_observed_cutoff_veh, 1)}%) ou pedestres (${lb1.early.n_with_observed_ped} / ${lb125.early.n_with_observed_ped}) são cortados.`,
+          `<b>Filas máximas por semáforo vs. soma do corredor (1,0×):</b> O pico individual fica estável — S03 segue sendo o pior cruzamento com ${n(bq.S03, 2)} veíc. em EXP-02 e EXP-04 (S09 ${n(bq.S09, 2)}→${n(eq.S09, 2)}, S07 ${n(bq.S07, 2)}→${n(eq.S07, 2)}, S01 ${n(bq.S01, 2)}→${n(eq.S01, 2)}, S02 ${n(bq.S02, 2)}→${n(eq.S02, 2)}, S05 ${n(bq.S05, 2)}→${n(eq.S05, 2)}, S06 ${n(bq.S06, 2)}→${n(eq.S06, 2)}, S08 ${n(bq.S08, 2)}). O ${signed(qDelta, 2)} veíc. na soma simultânea (${n(DATA.baseline_1x_means.cross_max_queue_veh, 1)}→${n(DATA.exp04_1x_summary.means.cross_max_queue_veh, 1)}) vem de maior sobreposição temporal entre cruzamentos.`,
+          `<b>Segurança e paridade:</b> Nas ${DATA.runs} execuções houve <b>${DATA.runs_with_collision} colisões</b>, <b>${DATA.runs_with_unfinished_or_uninserted} viagens inacabadas</b> e <b>${DATA.runs_with_teleport} teleportes isolados</b> (0 teleportes em todas as 240 rodadas de pico normal 1,0×; sob estresse 1,25×: 1 na EXP-08 semente 47 e 1 na 1,25× P-TSP L = 3 semente 49, ${DATA.runs - DATA.runs_with_teleport}/${DATA.runs} sem teleportes). Todas as 60 rodadas-base repetem results/runs.csv exatamente. Nota: a economia dos ônibus em 1,25× tem variância entre amostras de 20 sementes (clara a partir de 12 pass. nas sementes 42–61 e ~16 pass. em 40 sementes) e depende da proporção de carros na avenida vs. transversais.`
+        ];
+      }
+    }
+  };
+
+  function getSelectedEntries() {
+    const metricKey = lens === "bus_vs_conflict" ? "bus_vs_conflict_pmin" : "all_users_pmin";
+    if (demand === "1.0x") {
+      if (loadKey === "MIX") {
+        const e4 = DATA.mixed_rush_1x["EXP-04_vs_EXP-02"];
+        const pt = DATA.mixed_rush_1x["PTSP_MIX_vs_EXP-02"];
+        return { e4, pt, e4Pm: e4.person_minutes_by_car_occ[carOcc][metricKey], ptPm: pt.person_minutes_by_car_occ[carOcc][metricKey], isMix: true };
+      }
+      const pt = DATA.ptsp_1x_sweep[loadKey];
+      const e4Pm = DATA.exp04_1x_curve[loadKey][carOcc][metricKey];
+      return { e4: DATA.exp04_1x_summary, pt, e4Pm, ptPm: pt.person_minutes_by_car_occ[carOcc][metricKey], isMix: false };
+    }
+    const pt = DATA.stress_125x.ptsp_sweep[loadKey];
+    const e4 = DATA.stress_125x["EXP-04_summary"];
+    const e4Pm = DATA.stress_125x["EXP-04_curve"][loadKey][carOcc][metricKey];
+    return { e4, pt, e4Pm, ptPm: pt.person_minutes_by_car_occ[carOcc][metricKey], isMix: false };
+  }
+
+  function drawChart(T) {
+    const W = 860, H = 316, L = 74, R = 834, T0 = 28, B = 248;
+    const pw = R - L, ph = B - T0;
+    const metricKey = lens === "bus_vs_conflict" ? "bus_vs_conflict_pmin" : "all_users_pmin";
+    const curve = demand === "1.0x" ? DATA.exp04_1x_curve : DATA.stress_125x["EXP-04_curve"];
+    const loadsAll = [0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100];
+    const ptspMap = demand === "1.0x" ? DATA.ptsp_1x_sweep : DATA.stress_125x.ptsp_sweep;
+
+    const yMin = demand === "1.25x" ? (lens === "all_users" ? -1050 : -850) : (lens === "all_users" ? -520 : -320);
+    const yMax = demand === "1.25x" ? 160 : 120;
+    const sx = (v) => L + (v / 100) * pw;
+    const sy = (v) => T0 + ((yMax - v) / (yMax - yMin)) * ph;
+
+    let out = `<defs><clipPath id="web-chart-clip"><rect x="${L + 1}" y="${T0 + 1}" width="${pw - 2}" height="${ph - 2}" rx="5"/></clipPath></defs>`;
+    out += `<rect x="${L}" y="${T0}" width="${pw}" height="${ph}" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>`;
+    const y0 = sy(0);
+    out += `<rect x="${L + 1}" y="${y0.toFixed(1)}" width="${pw - 2}" height="${(B - y0 - 1).toFixed(1)}" fill="#ecfdf5" opacity="0.55"/>`;
+
+    const yTicks = demand === "1.25x"
+      ? (lens === "all_users" ? [100, 0, -250, -500, -750, -1000] : [100, 0, -200, -400, -600, -800])
+      : (lens === "all_users" ? [100, 0, -100, -200, -300, -400, -500] : [100, 0, -100, -200, -300]);
+    yTicks.forEach((yv) => {
+      const yy = sy(yv).toFixed(1);
+      out += `<line x1="${L}" x2="${R}" y1="${yy}" y2="${yy}" stroke="${yv === 0 ? "#94a3b8" : "#e2e8f0"}" stroke-width="${yv === 0 ? "1.5" : "1"}"${yv === 0 ? "" : ' stroke-dasharray="3 3"'}/>`;
+      out += `<text x="${L - 8}" y="${Number(yy) + 4}" font-size="10.5" fill="#64748b" text-anchor="end">${yv > 0 ? `+${yv}` : (yv < 0 ? `−${Math.abs(yv)}` : "0")}</text>`;
+    });
+    [0, 20, 40, 60, 80, 100].forEach((xv) => {
+      const xx = sx(xv).toFixed(1);
+      out += `<line x1="${xx}" x2="${xx}" y1="${T0}" y2="${B}" stroke="#e2e8f0" stroke-dasharray="3 3"/>`;
+      out += `<text x="${xx}" y="${B + 16}" font-size="10.5" fill="#64748b" text-anchor="middle">${xv}</text>`;
+    });
+    out += `<text x="${(L + pw / 2).toFixed(1)}" y="${B + 34}" font-size="11" font-weight="600" fill="#334155" text-anchor="middle">${T.axisX}</text>`;
+    out += `<text x="18" y="${(T0 + ph / 2).toFixed(1)}" font-size="11" font-weight="600" fill="#334155" text-anchor="middle" transform="rotate(-90 18 ${(T0 + ph / 2).toFixed(1)})">${T.axisY}</text>`;
+
+    let anyClipped = false;
+    let clipMarkers = "";
+
+    out += `<g clip-path="url(#web-chart-clip)">`;
+    const topPts = loadsAll.map((l) => `${sx(l).toFixed(1)},${sy(curve[String(l)][carOcc][metricKey].change + curve[String(l)][carOcc][metricKey].ci95).toFixed(1)}`);
+    const botPts = [...loadsAll].reverse().map((l) => `${sx(l).toFixed(1)},${sy(curve[String(l)][carOcc][metricKey].change - curve[String(l)][carOcc][metricKey].ci95).toFixed(1)}`);
+    out += `<polygon points="${topPts.concat(botPts).join(" ")}" fill="#b93822" opacity="0.11"/>`;
+    const linePts = loadsAll.map((l) => `${sx(l).toFixed(1)},${sy(curve[String(l)][carOcc][metricKey].change).toFixed(1)}`).join(" ");
+    out += `<polyline fill="none" stroke="#b93822" stroke-width="2.4" stroke-dasharray="6 4" points="${linePts}"/>`;
+
+    Object.entries(ptspMap).forEach(([lk, obj]) => {
+      const lx = Number(lk);
+      const pm = obj.person_minutes_by_car_occ[carOcc][metricKey];
+      const cxNum = sx(lx);
+      const cx = cxNum.toFixed(1);
+      const cy = sy(pm.change).toFixed(1);
+      const hiVal = pm.change + pm.ci95;
+      const loVal = pm.change - pm.ci95;
+      const yhi = sy(hiVal).toFixed(1);
+      const ylo = sy(loVal).toFixed(1);
+      const isSel = loadKey === lk;
+      out += `<line x1="${cx}" x2="${cx}" y1="${yhi}" y2="${ylo}" stroke="#0b7a6e" stroke-width="${isSel ? "2.4" : "1.5"}" opacity="${isSel ? "0.95" : "0.68"}"/>`;
+      out += `<circle cx="${cx}" cy="${cy}" r="${isSel ? "6.2" : "4.3"}" fill="#0b7a6e" stroke="#ffffff" stroke-width="1.6"/>`;
+      if (hiVal > yMax) {
+        anyClipped = true;
+        clipMarkers += `<polygon points="${cxNum.toFixed(1)},${T0 + 2} ${(cxNum - 4).toFixed(1)},${T0 + 9} ${(cxNum + 4).toFixed(1)},${T0 + 9}" fill="#0b7a6e"/>`;
+      }
+      if (loVal < yMin) {
+        anyClipped = true;
+        clipMarkers += `<polygon points="${cxNum.toFixed(1)},${B - 2} ${(cxNum - 4).toFixed(1)},${B - 9} ${(cxNum + 4).toFixed(1)},${B - 9}" fill="#0b7a6e"/>`;
+      }
+    });
+    out += `</g>`;
+    out += clipMarkers;
+
+    if (loadKey !== "MIX") {
+      const sxv = sx(Number(loadKey)).toFixed(1);
+      out += `<line x1="${sxv}" x2="${sxv}" y1="${T0}" y2="${B}" stroke="#111827" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.55"/>`;
+    }
+
+    // Crisp pill backdrops behind direction labels so vertical cursor never cuts through text
+    const lostW = lang === "pt" ? 98 : 82;
+    const savedW = lang === "pt" ? 94 : 88;
+    out += `<rect x="${L + 6}" y="${T0 + 5}" width="${lostW}" height="17" rx="4" fill="#f8fafc" opacity="0.94"/>`;
+    out += `<text x="${L + 11}" y="${T0 + 17}" font-size="10.5" font-weight="700" fill="#b93822" text-anchor="start">${T.lostLbl}</text>`;
+    out += `<rect x="${L + 6}" y="${B - 22}" width="${savedW}" height="17" rx="4" fill="#ecfdf5" opacity="0.94"/>`;
+    out += `<text x="${L + 11}" y="${B - 10}" font-size="10.5" font-weight="700" fill="#047857" text-anchor="start">${T.savedLbl}</text>`;
+
+    // Legend clearly showing shaded EXP-04 CI band, P-TSP points, and clip marker when active
+    const ly = 304;
+    out += `<rect x="${L}" y="${ly - 10}" width="22" height="12" rx="2" fill="#b93822" opacity="0.14"/>`;
+    out += `<line x1="${L}" x2="${L + 22}" y1="${ly - 4}" y2="${ly - 4}" stroke="#b93822" stroke-width="2.4" stroke-dasharray="5 3"/>`;
+    out += `<text x="${L + 28}" y="${ly}" font-size="11" fill="#374151">${T.legExp04}</text>`;
+    out += `<circle cx="${L + 258}" cy="${ly - 4}" r="4.5" fill="#0b7a6e"/>`;
+    out += `<text x="${L + 268}" y="${ly}" font-size="11" fill="#374151">${T.legPtsp}</text>`;
+    if (anyClipped) {
+      out += `<text x="${R}" y="${ly}" font-size="10.5" font-weight="600" fill="#0b7a6e" text-anchor="end">${T.legClip}</text>`;
+    }
+
+    const svg = $("curveSvg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = out;
+  }
+
+  function renderPills(containerId, items, activeVal, onSelect) {
+    $(containerId).innerHTML = items.map(([val, label]) =>
+      `<button type="button" class="pill" data-val="${val}" aria-pressed="${String(String(val) === String(activeVal))}">${label}</button>`
+    ).join("");
+    $(containerId).onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      onSelect(b.dataset.val);
+      render();
+    };
+  }
+
+  function renderTable(T) {
+    const baseMeans = demand === "1.0x" ? DATA.baseline_1x_means : DATA.stress_125x["EXP-02_means"];
+    const e4RefLoad = loadKey === "MIX" ? "15" : loadKey;
+    const entries = demand === "1.0x"
+      ? [
+          [lang === "pt" ? `EXP-04 · sempre ligada (L=${e4RefLoad})` : `EXP-04 · always-on (at L=${e4RefLoad})`, DATA.exp04_1x_summary, DATA.exp04_1x_curve[e4RefLoad][carOcc]],
+          ...DATA.assumptions.uniform_loads_1x.map((l) => [
+            l === 0 ? (lang === "pt" ? "P-TSP · L = 0 (vazio)" : "P-TSP · L = 0 (empty)") : `P-TSP · L = ${l}`,
+            DATA.ptsp_1x_sweep[String(l)],
+            DATA.ptsp_1x_sweep[String(l)].person_minutes_by_car_occ[carOcc],
+          ]),
+          [lang === "pt" ? "EXP-04 · pico misto (70/15)" : "EXP-04 · mixed rush (70/15)", DATA.mixed_rush_1x["EXP-04_vs_EXP-02"], DATA.mixed_rush_1x["EXP-04_vs_EXP-02"].person_minutes_by_car_occ[carOcc]],
+          [lang === "pt" ? "P-TSP · pico misto (70/15)" : "P-TSP · mixed rush (70/15)", DATA.mixed_rush_1x["PTSP_MIX_vs_EXP-02"], DATA.mixed_rush_1x["PTSP_MIX_vs_EXP-02"].person_minutes_by_car_occ[carOcc]],
+        ]
+      : [
+          [lang === "pt" ? `1,25× EXP-04 (L=${e4RefLoad})` : `1.25× EXP-04 (at L=${e4RefLoad})`, DATA.stress_125x["EXP-04_summary"], DATA.stress_125x["EXP-04_curve"][e4RefLoad][carOcc]],
+          ...DATA.assumptions.uniform_loads_125x.map((l) => [
+            l === 0 ? (lang === "pt" ? "1,25× P-TSP · L = 0 (vazio)" : "1.25× P-TSP · L = 0 (empty)") : `1.25× P-TSP · L = ${l}`,
+            DATA.stress_125x.ptsp_sweep[String(l)],
+            DATA.stress_125x.ptsp_sweep[String(l)].person_minutes_by_car_occ[carOcc],
+          ]),
+        ];
+
+    const rows = entries.map(([name, sc, pm]) => {
+      const m = sc.means;
+      const p = sc.paired_vs_base;
+      const bvc = pm.bus_vs_conflict_pmin;
+      const allu = pm.all_users_pmin;
+      const cr = p.veh_hours_cross;
+      const abdN = p.veh_hours_abd_nb;
+      const qm = p.cross_max_queue_veh;
+      const pedM = p.ped_mean_wait_s;
+      const pedP = p.ped_p95_wait_s;
+      return `<tr>
+        <th scope="row">${name}</th>
+        <td class="num">${n(m.tsp_granted_1h, 1)} / ${n(m.tsp_denied_pax_1h, 1)}</td>
+        <td class="num ${cellCls(bvc.change, bvc.ci95)}">${signed(bvc.change, 1)}<span class="ci">± ${n(bvc.ci95, 1)}</span></td>
+        <td class="num ${cellCls(allu.change, allu.ci95)}">${signed(allu.change, 1)}<span class="ci">± ${n(allu.ci95, 1)}</span></td>
+        <td class="num ${cellCls(cr.change, cr.ci95)}">${signed(cr.change, 3)} h<span class="ci">± ${n(cr.ci95, 3)}</span></td>
+        <td class="num ${cellCls(abdN.change, abdN.ci95)}">${signed(abdN.change, 3)} h<span class="ci">± ${n(abdN.ci95, 3)}</span></td>
+        <td class="num ${cellCls(qm.change, qm.ci95)}">${signed(qm.change, 2)}<span class="ci">${n(m.cross_max_queue_veh, 1)} (base ${n(baseMeans.cross_max_queue_veh, 1)})</span></td>
+        <td class="num ${cellCls(pedM.change, pedM.ci95)}">${signed(pedM.change, 2)} s<span class="ci ${cellCls(pedP.change, pedP.ci95)}">p95 ${signed(pedP.change, 2)} ± ${n(pedP.ci95, 2)} s</span></td>
+      </tr>`;
+    }).join("");
+
+    $("tblHead").innerHTML = T.tblCols.map((c, i) => `<th scope="col"${i > 0 ? ' class="num"' : ""}>${c}</th>`).join("");
+    $("tblBody").innerHTML = rows;
+  }
+
+  function render() {
+    const T = COPY[lang];
+    const validLoads = demand === "1.0x" ? T.loads1x : T.loads125x;
+    if (!validLoads.some(([v]) => v === loadKey)) loadKey = demand === "1.0x" ? "5" : "40";
+
+    document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+    document.title = `${T.title} · Santo André`;
+    $("btnPt").setAttribute("aria-pressed", String(lang === "pt"));
+    $("btnEn").setAttribute("aria-pressed", String(lang === "en"));
+    $("brand").textContent = T.brand;
+    $("brand").href = `index.html?lang=${lang}`;
+    $("title").textContent = T.title;
+    $("lead").textContent = T.lead;
+    $("note").textContent = T.note;
+    $("demLabel").textContent = T.demLabel;
+    $("lensLabel").textContent = T.lensLabel;
+    $("loadLabel").textContent = T.loadLabel;
+    $("carLabel").textContent = T.carLabel;
+
+    renderPills("demPills", T.dems, demand, (v) => { demand = v; });
+    renderPills("lensPills", T.lenses, lens, (v) => { lens = v; });
+    renderPills("loadPills", validLoads, loadKey, (v) => { loadKey = v; });
+    renderPills("carPills", T.cars, carOcc, (v) => { carOcc = v; });
+
+    $("diagramHead").textContent = T.diagramHead(demand, lens, carOcc);
+    $("svgHint").textContent = T.svgHint;
+    $("tblHint").textContent = T.tblHint;
+    const mixEl = $("mixPill");
+    mixEl.hidden = loadKey !== "MIX";
+    mixEl.textContent = T.mixBadge;
+    $("caption").textContent = T.caption;
+    drawChart(T);
+
+    const { e4, pt, e4Pm, ptPm, isMix } = getSelectedEntries();
+    const baseM = demand === "1.0x" ? DATA.baseline_1x_means : DATA.stress_125x["EXP-02_means"];
+    const worstTls = Object.entries(baseM.cross_max_queue_by_tls).sort((a, b) => b[1] - a[1])[0][0];
+    const ptCls = ptPm.ci95 > 0 && ptPm.change < -ptPm.ci95 ? "kpi highlight" : (ptPm.ci95 > 0 && ptPm.change > ptPm.ci95 ? "kpi warn" : "kpi");
+    const e4Cls = e4Pm.ci95 > 0 && e4Pm.change < -e4Pm.ci95 ? "kpi highlight" : (e4Pm.ci95 > 0 && e4Pm.change > e4Pm.ci95 ? "kpi warn" : "kpi");
+
+    $("kpiGrid").innerHTML = `
+      <div class="${ptCls}">
+        <div class="kpi-label">${lang === "pt" ? "P-TSP (ponderada por pessoas)" : "P-TSP (person-weighted)"}</div>
+        <div class="kpi-dist">${n(pt.means.tsp_granted_1h, 1)}/h ${lang === "pt" ? "conced." : "granted"} · ${n(pt.means.tsp_denied_pax_1h, 1)}/h ${lang === "pt" ? "negados" : "denied"}</div>
+        <div class="kpi-main">${signed(ptPm.change, 1)} ± ${n(ptPm.ci95, 1)} ${T.pminUnit}</div>
+        <div class="kpi-sub">${lang === "pt" ? "Fila lat." : "Cross Q"} ${n(pt.means.cross_max_queue_veh, 1)} (${signed(pt.paired_vs_base.cross_max_queue_veh.change, 2)}) · p95 ped ${n(pt.means.ped_p95_wait_s, 1)} s</div>
+      </div>
+      <div class="${e4Cls}">
+        <div class="kpi-label">${lang === "pt" ? "EXP-04 (sempre ligada)" : "EXP-04 (always-on)"}</div>
+        <div class="kpi-dist">${n(e4.means.tsp_granted_1h, 1)}/h ${lang === "pt" ? "conced. · 0 negados" : "granted · 0 denied"}</div>
+        <div class="kpi-main">${signed(e4Pm.change, 1)} ± ${n(e4Pm.ci95, 1)} ${T.pminUnit}</div>
+        <div class="kpi-sub">${lang === "pt" ? "Fila lat." : "Cross Q"} ${n(e4.means.cross_max_queue_veh, 1)} (${signed(e4.paired_vs_base.cross_max_queue_veh.change, 2)}) · p95 ped ${n(e4.means.ped_p95_wait_s, 1)} s</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">${lang === "pt" ? "EXP-02 (base onda verde)" : "EXP-02 (green-wave baseline)"}</div>
+        <div class="kpi-dist">${lang === "pt" ? "0 prioridades · referência" : "0 priority calls · reference"}</div>
+        <div class="kpi-main">${lang === "pt" ? "0,0" : "0.0"} ${T.pminUnit}</div>
+        <div class="kpi-sub">${lang === "pt" ? "Fila lat." : "Cross Q"} ${n(baseM.cross_max_queue_veh, 1)} (${worstTls} ${n(baseM.max_single_tls_queue_veh, 1)}) · p95 ped ${n(baseM.ped_p95_wait_s, 1)} s</div>
+      </div>
+    `;
+
+    const be = DATA.breakeven_analysis[demand === "1.0x" ? "1.0x_EXP04_vs_EXP02" : "1.25x_EXP04_vs_EXP02"][carOcc];
+    const sbPct = n(DATA.local_breakeven["1.0x_EXP04"].direction_shares_pct.sb_involved, 1);
+    if (lens === "all_users") {
+      if (lang === "pt") {
+        const sigAll = be.stat_sig_all_users_pax !== null
+          ? `alcançando significância sustentada a partir de <b>${be.stat_sig_all_users_pax} pass./ônibus</b>`
+          : (be.stat_sig_all_users_window
+            ? `ficando brevemente significativo apenas entre <b>${be.stat_sig_all_users_window[0]} e ${be.stat_sig_all_users_window[1]} pass./ônibus</b> antes de o IC 95% voltar a cruzar zero em lotações mais altas`
+            : `com IC 95% amplo cruzando zero`);
+        $("takeawayBanner").innerHTML = `<b>Critério "Todos os usuários" (${carOcc.replace(".", ",")} pass./carro):</b> Como carros na avenida pegam carona no verde extra (${signed(be.main_car_pmin_mean, 1)} p-min), a EXP-04 já aponta saldo negativo com <b>0 passageiros no ônibus</b> (${signed(be.all_users_at_L0_mean, 1)} ± ${n(be.all_users_at_L0_ci95, 1)} p-min), ${sigAll} — mascarando os +${n(be.conflict_pmin_mean, 1)} p-min impostos a transversais e pedestres. ${isMix ? `No pico misto (70 Centro / 15 SBC), ${sbPct}% dos disparos envolvem ônibus sentido SBC e levam até a estimativa pontual de todos os usuários a perda líquida (IC 95% cruza zero).` : ""}`;
+      } else {
+        const sigAll = be.stat_sig_all_users_pax !== null
+          ? `reaching sustained 95% significance from <b>${be.stat_sig_all_users_pax} pax/bus</b>`
+          : (be.stat_sig_all_users_window
+            ? `briefly significant only around <b>${be.stat_sig_all_users_window[0]}–${be.stat_sig_all_users_window[1]} pax/bus</b> before its 95% CI re-crosses zero at higher bus loads`
+            : `though its 95% CI remains wide`);
+        $("takeawayBanner").innerHTML = `<b>"All road users" lens (${carOcc} pax/car):</b> Because main-avenue cars ride the extra Stage-0 green (${signed(be.main_car_pmin_mean, 1)} p-min), EXP-04 already points negative at <b>0 passengers aboard</b> (${signed(be.all_users_at_L0_mean, 1)} ± ${n(be.all_users_at_L0_ci95, 1)} p-min), ${sigAll} — masking the +${n(be.conflict_pmin_mean, 1)} p-min imposed on side streets and pedestrians. ${isMix ? `Under mixed rush loading (70 NB / 15 SB), ${sbPct}% of triggers involve SB buses, flipping even the all-users point estimate to a net loss (95% CI crosses zero).` : ""}`;
+      }
+    } else if (lang === "pt") {
+      const sigTxt = be.stat_sig_breakeven_pax
+        ? `e fica estatisticamente significativo a partir de <b>${be.stat_sig_breakeven_pax} passageiros/ônibus</b>`
+        : `mas o IC 95% do ganho nos ônibus (${n(be.bus_veh_min_saved_mean, 2)} ± ${n(be.bus_veh_min_saved_ci95, 2)} ônibus-min) cruza zero em toda lotação`;
+      $("takeawayBanner").innerHTML = `<b>Equilíbrio "Ônibus vs. transversais" (${carOcc.replace(".", ",")} pass./carro):</b> Para a EXP-04 compensar o atraso imposto a transversais e pedestres (+${n(be.conflict_pmin_mean, 1)} ± ${n(be.conflict_pmin_ci95, 1)} p-min), o ponto médio é <b>${n(be.point_breakeven_pax, 1)} pass./ônibus</b>, ${sigTxt}. ${isMix ? `No pico assimétrico (70 Centro / 15 SBC), tanto EXP-04 quanto P-TSP local perdem tempo nos ônibus porque ${sbPct}% dos disparos envolvem ônibus sentido SBC que quebram a onda verde sentido Centro.` : ""}`;
+    } else {
+      const sigTxt = be.stat_sig_breakeven_pax
+        ? `and reaches 95% statistical significance at <b>${be.stat_sig_breakeven_pax} passengers/bus</b>`
+        : `yet the 95% CI on EXP-04 bus savings (${n(be.bus_veh_min_saved_mean, 2)} ± ${n(be.bus_veh_min_saved_ci95, 2)} bus-min) crosses zero through 200 pax/bus`;
+      $("takeawayBanner").innerHTML = `<b>"Bus vs. delayed approaches" break-even (${carOcc} pax/car):</b> To pay back the +${n(be.conflict_pmin_mean, 1)} ± ${n(be.conflict_pmin_ci95, 1)} p-min imposed on side streets and pedestrians, EXP-04's point break-even is <b>${n(be.point_breakeven_pax, 1)} pax/bus</b>, ${sigTxt}. ${isMix ? `Under asymmetric rush loading (70 NB / 15 SB), ${sbPct}% of triggers involve SB buses, so both EXP-04 and local P-TSP perturb crowded NB green-wave buses and turn net-negative.` : ""}`;
+    }
+
+    $("tblTitle").textContent = T.tblTitle;
+    $("tblSub").textContent = T.tblSub;
+    renderTable(T);
+
+    $("failTitle").textContent = T.failTitle;
+    $("failSub").textContent = T.failSub;
+    $("failCard").innerHTML = `<ul>${T.fails().map((f) => `<li>${f}</li>`).join("")}</ul>`;
+
+    $("moreTitle").textContent = T.moreTitle;
+    const lb1 = DATA.local_breakeven["1.0x_EXP04"];
+    const lb125 = DATA.local_breakeven["1.25x_EXP04"];
+    const be1 = DATA.breakeven_analysis["1.0x_EXP04_vs_EXP02"][carOcc];
+    const be125 = DATA.breakeven_analysis["1.25x_EXP04_vs_EXP02"][carOcc];
+    $("moreBody").innerHTML = `<ul>${T.moreItems(lb1, lb125, be1, be125).map((x) => `<li>${x}</li>`).join("")}</ul>`;
+
+    $("foot").innerHTML = lang === "pt"
+      ? `<a href="index.html?lang=pt">← Voltar ao simulador Pereira Barreto</a> · <span>Relatório e dados em <a href="${DOCS_URL}" target="_blank" rel="noopener">docs/BUS_PRIORITY_THRESHOLD.md</a></span>`
+      : `<a href="index.html?lang=en">← Back to Pereira Barreto simulator</a> · <span>Full report &amp; data in <a href="${DOCS_URL}" target="_blank" rel="noopener">docs/BUS_PRIORITY_THRESHOLD.md</a></span>`;
+  }
+
+  $("btnPt").onclick = () => { lang = "pt"; render(); };
+  $("btnEn").onclick = () => { lang = "en"; render(); };
+  render();
+})();
+</script>
+</body>
+</html>
