@@ -473,9 +473,10 @@ def build_tls_additional_file(
     wave_direction: str = "NB",
     offsets_s: dict[str, float] | None = None,
     ped_walk_speed_ms: float = PED_WALK_SPEED_MS,
+    cycle_s: float = CYCLE_S,
 ) -> dict[str, dict]:
     """
-    Write a SUMO <additional> XML file defining clean 150.0s conflict-free, CONTRAN + ITE-cleared
+    Write a SUMO <additional> XML file defining clean `cycle_s` (150.0s) conflict-free, CONTRAN + ITE-cleared
     traffic light programs for all corridor signals and return phase + lane metadata for TraCI.
 
     CRITICAL OFFSET SIGN (C1 fix, verified in SUMO TraCI):
@@ -502,7 +503,7 @@ def build_tls_additional_file(
     stage0_green_by_tid: dict[str, float] = {}
     for t in topo["corridor_tls"]:
         ph = build_clean_cycle_phases(
-            t, target_cycle_s=CYCLE_S, main_delta_s=main_delta_s, ped_walk_speed_ms=ped_walk_speed_ms
+            t, target_cycle_s=cycle_s, main_delta_s=main_delta_s, ped_walk_speed_ms=ped_walk_speed_ms
         )
         phases_by_tid[t["tls_id"]] = ph
         # Total Stage 0 vehicle green (walk + FDW ped clearance where vehicles remain 'G')
@@ -512,7 +513,7 @@ def build_tls_additional_file(
     bidir_offsets: dict[str, float] = {}
     if green_wave_speed_kmh and green_wave_speed_kmh > 0 and wave_direction == "BOTH":
         bidir_offsets = _compute_bidirectional_offsets(
-            active_tls, phases_by_tid, speed_kmh=green_wave_speed_kmh, cycle_s=CYCLE_S
+            active_tls, phases_by_tid, speed_kmh=green_wave_speed_kmh, cycle_s=cycle_s
         )
 
     for t in topo["corridor_tls"]:
@@ -523,7 +524,7 @@ def build_tls_additional_file(
         cross_phase_indices = [i for i, p in enumerate(phases) if p["kind"] == "cross"]
 
         if is_active and offsets_s is not None:
-            offset_s = round(offsets_s[tid] % CYCLE_S, 1)
+            offset_s = round(offsets_s[tid] % cycle_s, 1)
         elif not is_active or not green_wave_speed_kmh or green_wave_speed_kmh <= 0:
             offset_s = 0.0
         elif wave_direction == "BOTH":
@@ -532,8 +533,8 @@ def build_tls_additional_file(
             v_ms = green_wave_speed_kmh / 3.6
             prog_dist = (max_active_dist - t["cum_dist_m"]) if wave_direction == "NB" else t["cum_dist_m"]
             travel_t = prog_dist / v_ms
-            # POSITIVE offset delays Phase 0 start to t ≡ +travel_t (mod CYCLE_S) in SUMO!
-            offset_s = round(travel_t % CYCLE_S, 1)
+            # POSITIVE offset delays Phase 0 start to t ≡ +travel_t (mod cycle_s) in SUMO!
+            offset_s = round(travel_t % cycle_s, 1)
 
         tl_elem = ET.SubElement(
             root,

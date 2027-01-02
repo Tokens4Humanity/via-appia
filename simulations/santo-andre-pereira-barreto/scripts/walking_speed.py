@@ -2,10 +2,18 @@
 """
 What would it cost to time the crossings for slower walkers?
 
-The published plans work out every pedestrian clearance for 1.1 m/s. This script repeats EXP-00 and
-EXP-02 with clearances for 0.9 m/s and compares them seed by seed. Network, trips, seeds and the
-150 s cycle stay the same. The people simulated on foot keep SUMO's usual pace: only the signal
-times change. This script never writes results/runs.csv.
+The published plans work out every pedestrian clearance for 1.1 m/s in a 150 s cycle. Clearances for
+0.9 m/s do not fit in that cycle at every signal, so the slower plan needs a longer one. This script
+repeats EXP-00 and EXP-02 with three plans and compares them seed by seed:
+
+  published      1.1 m/s, 150 s cycle
+  longer_cycle   1.1 m/s, the shortest cycle in steps of 5 s that fits every signal at 0.9 m/s
+  slower_pace    0.9 m/s, the same longer cycle
+
+The total cost is slower_pace minus published. It has two parts: longer_cycle minus published, and
+slower_pace minus longer_cycle, which is the longer crossing times alone. Network, trips and seeds
+stay the same. The people simulated on foot keep SUMO's usual pace: only the signal times change.
+This script never writes results/runs.csv.
 
 The network draws one crossing at S09 at a slant, 32.4 m long. Its line on OpenStreetMap is 14.2 m
 long. The runs are repeated with that crossing timed for 14.2 m, to show how much it matters.
@@ -14,7 +22,7 @@ It also lists every crossing with its signal times, and the shortest cycle that 
 for a range of walking speeds.
 
 Usage:
-  uv run python scripts/walking_speed.py              # simulate (160 runs), then summarize
+  uv run python scripts/walking_speed.py              # simulate (240 runs), then summarize
   uv run python scripts/walking_speed.py --summary    # recompute the summary and the page data
   uv run python scripts/walking_speed.py --workers 3  # limit the parallel runs (default 10)
 """
@@ -42,6 +50,7 @@ from src.run_experiments import (  # noqa: E402
 from src.signals import CYCLE_S, PED_WALK_SPEED_MS, build_clean_cycle_phases  # noqa: E402
 
 SLOW_SPEED_MS = 0.9
+CYCLE_STEP_S = 5.0
 EXP_IDS = ("EXP-00", "EXP-02")
 S09_CROSSING_OSM_WAY = "754423611"  # The marked crossing of Av. Lauro Gomes
 TABLE_SPEEDS_MS = [round(0.05 * k, 2) for k in range(8, 29)]  # 0.4 to 1.4 m/s
@@ -110,8 +119,24 @@ def shortest_cycle_s(tls: dict, speed_ms: float) -> float:
     return round(sum(p["min_duration_s"] for p in phases), 1)
 
 
+def shared_cycle_s(topo: dict, speed_ms: float) -> float:
+    """Shortest cycle, in steps of 5 s, that fits every signal at one walking speed. They all share it."""
+    needed = max(shortest_cycle_s(t, speed_ms) for t in topo["corridor_tls"] if t["is_active_signal"])
+    return math.ceil(needed / CYCLE_STEP_S) * CYCLE_STEP_S
+
+
+def signal_plans() -> dict[str, tuple[float, float]]:
+    """Walking speed and cycle length of the three plans."""
+    longer = max(CYCLE_S, shared_cycle_s(load_topology(), SLOW_SPEED_MS))
+    return {
+        "published": (PED_WALK_SPEED_MS, CYCLE_S),
+        "longer_cycle": (PED_WALK_SPEED_MS, longer),
+        "slower_pace": (SLOW_SPEED_MS, longer),
+    }
+
+
 def paired_cost(base: list[dict], slow: list[dict], buses: dict[str, int]) -> dict:
-    """Seconds per person or vehicle at both speeds, and the seed-by-seed change with its 95% CI."""
+    """Seconds per person or vehicle under `base`, and the seed-by-seed change to `slow` with its 95% CI."""
     def car(r: dict) -> float:
         hours = sum(float(r[f"veh_hours_{k}"]) for k in ("car_nb", "car_sb", "cross"))
         return hours * 3600.0 / (int(r["completed_main_cars"]) + int(r["completed_cross_cars"]))
@@ -131,19 +156,32 @@ def paired_cost(base: list[dict], slow: list[dict], buses: dict[str, int]) -> di
     }
     base_by_seed = {int(r["seed"]): r for r in base}
     slow_by_seed = {int(r["seed"]): r for r in slow}
-    if set(base_by_seed) != set(slow_by_seed):
-        raise ValueError("Both speeds need the same seeds")
+    if not base or set(base_by_seed) != set(slow_by_seed):
+        raise ValueError("Every plan needs runs with the same seeds")
     out = {}
     for name, measure in measures.items():
         before = [measure(base_by_seed[s]) for s in sorted(base_by_seed)]
         change = [measure(slow_by_seed[s]) - measure(base_by_seed[s]) for s in sorted(base_by_seed)]
         out[name] = {
-            "base_s": round(statistics.mean(before), 2),
-            "change_s": round(statistics.mean(change), 2),
-            "ci95_s": _ci95(change),
+            # The page and the text round these to 1 decimal, so keep 3. _ci95 rounds to 2 decimals for
+            # the published results, so it gets milliseconds here.
+            "base_s": round(statistics.mean(before), 3),
+            "change_s": round(statistics.mean(change), 3),
+            "ci95_s": round(_ci95([1000.0 * c for c in change]) / 1000.0, 3),
             "change_pct": round(statistics.mean(change) / statistics.mean(before) * 100.0, 1),
         }
     return out
+
+
+def cost_with_parts(
+    published: list[dict], longer_cycle: list[dict], slower_pace: list[dict], buses: dict[str, int]
+) -> dict:
+    """The whole change from the published plan to the slower one, and the two parts that add up to it."""
+    return {
+        "total": paired_cost(published, slower_pace, buses),
+        "longer_cycle": paired_cost(published, longer_cycle, buses),
+        "longer_crossing_times": paired_cost(longer_cycle, slower_pace, buses),
+    }
 
 
 def _streets_crossed() -> dict[tuple[str, int], list[str]]:
@@ -158,29 +196,31 @@ def _streets_crossed() -> dict[tuple[str, int], list[str]]:
     return out
 
 
-def _job(args: tuple[str, str, float, int, int]) -> dict:
-    s09, exp_id, speed, seed, port = args
+def _job(args: tuple[str, str, float, float, int, int]) -> dict:
+    s09, exp_id, speed, cycle, seed, port = args
     topo = load_topology(s09_mapped=s09 == "mapped")
     gtfs = json.loads(GTFS_FILE.read_text(encoding="utf-8"))
     published = next(e for e in EXPERIMENTS if e.exp_id == exp_id)
-    spec = replace(published, exp_id=f"{exp_id}-walk{speed}-{s09}", ped_walk_speed_ms=speed)
+    spec = replace(
+        published, exp_id=f"{exp_id}-walk{speed}-cycle{cycle:g}-{s09}", ped_walk_speed_ms=speed, cycle_s=cycle
+    )
     m = run_single(spec, seed, topo, gtfs, port=port)
     return {
-        "s09_crossing": s09, "exp_id": exp_id, "ped_walk_speed_ms": speed, "seed": seed,
+        "s09_crossing": s09, "exp_id": exp_id, "ped_walk_speed_ms": speed, "cycle_s": cycle, "seed": seed,
         **{k: m[k] for k in METRICS + SAFETY},
     }
 
 
 def simulate(workers: int) -> None:
-    speeds = (PED_WALK_SPEED_MS, SLOW_SPEED_MS)
-    jobs = [(c, e, v, s) for c in ("drawn", "mapped") for e in EXP_IDS for v in speeds for s in DEFAULT_SEEDS]
+    plans = signal_plans().values()
+    jobs = [(c, e, *p, s) for c in ("drawn", "mapped") for e in EXP_IDS for p in plans for s in DEFAULT_SEEDS]
     jobs = [(*job, 34100 + n) for n, job in enumerate(jobs)]
     rows = []
     with ProcessPoolExecutor(max_workers=workers) as pool:
         for row in pool.map(_job, jobs):
             rows.append(row)
             print(f"{len(rows)}/{len(jobs)} S09 {row['s09_crossing']} {row['exp_id']} {row['ped_walk_speed_ms']} m/s "
-                  f"seed={row['seed']} veh_h={row['veh_hours_total']}", flush=True)
+                  f"{row['cycle_s']:g} s seed={row['seed']} veh_h={row['veh_hours_total']}", flush=True)
     with RUNS_CSV.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
@@ -197,14 +237,14 @@ def build_summary() -> dict:
     trunk = [b["direction"] for b in hour if b["route_short_name"] in ABD_TRUNK_ROUTES]
     buses = {"abd_nb": trunk.count("NB"), "abd_sb": trunk.count("SB"), "mixed": len(hour) - len(trunk)}
 
-    def runs(s09: str, exp_id: str, speed: float) -> list[dict]:
-        wanted = (s09, exp_id, str(speed))
-        return [r for r in rows if (r["s09_crossing"], r["exp_id"], r["ped_walk_speed_ms"]) == wanted]
+    plans = signal_plans()
+
+    def runs(s09: str, exp_id: str, plan: tuple[float, float]) -> list[dict]:
+        wanted = (s09, exp_id, *map(str, plan))
+        return [r for r in rows if (r["s09_crossing"], r["exp_id"], r["ped_walk_speed_ms"], r["cycle_s"]) == wanted]
 
     def cost(s09: str) -> dict:
-        return {
-            e: paired_cost(runs(s09, e, PED_WALK_SPEED_MS), runs(s09, e, SLOW_SPEED_MS), buses) for e in EXP_IDS
-        }
+        return {e: cost_with_parts(*(runs(s09, e, p) for p in plans.values()), buses) for e in EXP_IDS}
 
     streets = _streets_crossed()
     crossings, shortest = [], {}
@@ -230,6 +270,7 @@ def build_summary() -> dict:
         "cycle_s": CYCLE_S,
         "plan_speed_ms": PED_WALK_SPEED_MS,
         "slow_speed_ms": SLOW_SPEED_MS,
+        "slow_cycle_s": plans["slower_pace"][1],
         "seeds": DEFAULT_SEEDS,
         "runs": len(rows),
         "runs_with_teleport": sum(int(r["teleports"]) > 0 for r in rows),

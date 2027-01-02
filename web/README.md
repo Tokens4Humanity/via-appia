@@ -8,7 +8,7 @@ No simulation artifacts, SVG charts, or font binaries are duplicated in `web/`. 
 
 - `web/studies.json` — JSON file listing each traffic corridor simulation and highway study shown in the browser.
 - `web/build.py` — pure Python 3 standard-library static builder that extracts real WGS84 street geometries and SUMO metrics into `web/dist/data/streets.json` and copies each study's existing viewer/chart outputs into `web/dist/`.
-- `web/index.html`, `web/style.css`, `web/app.js` — responsive desktop/mobile Leaflet map shell (Street + Satellite basemaps, English + Portuguese UI toggle, search, category filters, street-level Before vs. After scenario dock, embedded corridor viewers, and native Belo Horizonte + BR-116 explorers).
+- `web/index.html`, `web/style.css`, `web/app.js` — responsive desktop and mobile Leaflet map shell with Street and Satellite basemaps, Brazil and World overview switches, English and Portuguese UI toggle, search, category filters, street-level Before vs. After scenario dock, embedded corridor and crossing viewers, and native Belo Horizonte, BR-116, and road-closure explorers.
 
 ## Build and Run Locally
 

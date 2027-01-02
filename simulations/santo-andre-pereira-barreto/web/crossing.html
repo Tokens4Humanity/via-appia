@@ -111,10 +111,14 @@
   .cost td b { font-size: 19px; letter-spacing: -0.02em; }
   .cost td { white-space: nowrap; }
   .cost td span { display: block; white-space: normal; font-size: 12px; color: var(--muted); }
+  .cost tr.part > * { border-top: 0; padding-top: 0; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .cost tr.part th { padding-left: 14px; }
+  .cost tr.part span { font-size: inherit; }
   .cycle td { text-align: right; }
   .cycle td[colspan] { text-align: left; color: var(--muted); }
   .cycle td.over { background: var(--warn-bg); color: var(--warn); font-weight: 700; }
-  .cycle td.over span { display: block; font-size: 10.5px; line-height: 1.2; }
+  .cycle td.mid { background: var(--amber-bg); color: var(--amber); font-weight: 700; }
+  .cycle td span { display: block; font-size: 10.5px; line-height: 1.2; }
 
   details.tech-drawer { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-top: 28px; }
   details.tech-drawer summary {
@@ -148,7 +152,8 @@
     #signals { grid-template-columns: repeat(4, 1fr); }
     .cost thead td { width: 28%; }
     .cost td b { font-size: 16px; }
-    .cost td { font-size: 11.5px; }
+    .cost td, .cost tr.part > * { font-size: 11.5px; }
+    .cost tr.part th { padding-left: 8px; }
     .cycle table { font-size: 12px; }
   }
 </style>
@@ -196,6 +201,7 @@
     <h2 class="sec-title" id="costTitle"></h2>
     <p class="sec-sub" id="costSub"></p>
     <div class="card cost" id="cost"></div>
+    <p class="sec-sub after" id="partsNote"></p>
     <p class="sec-sub after" id="costNote"></p>
 
     <h2 class="sec-title" id="cycleTitle"></h2>
@@ -233,6 +239,11 @@
   const longest = Math.max(...Object.values(tightest).map((c) => c.length_m));
   const safePace = Math.max(...DATA.crossings.map((c) => c.slowest_safe_pace_ms));
   const safePaceWithReaction = Math.ceil(Math.max(...DATA.crossings.map((c) => c.length_m / (c.cross_traffic_after_walk_s - 1))) * 100) / 100;
+  // The study's cycle, the longer one of the slower plan, and the signal that sets it.
+  const CYCLE = DATA.cycle_s, SLOW_CYCLE = DATA.slow_cycle_s;
+  const { speeds_ms: SPEEDS, ...SHORTEST } = DATA.shortest_cycle_s;
+  const needAtSlowPace = (s) => SHORTEST[s][SPEEDS.indexOf(DATA.slow_speed_ms)];
+  const limit = Object.keys(SHORTEST).reduce((a, b) => (needAtSlowPace(b) > needAtSlowPace(a) ? b : a));
   // Every crossing of the avenue covers one of its two carriageways.
   const AVENUE = "Avenida Pereira Barreto";
 
@@ -251,22 +262,25 @@
       caught: (m, m2) => `${m} m to go when the flashing red ends, and ${m2} m when cross traffic gets green.`,
       law: `Drivers must let people finish, even after the light changes (${link("law", "traffic code, Article 70")}).`,
       affected: (s, w) => (s === w ? "This happens to everyone who starts during the walk signal." : `This happens to people who start in the last ${s} s of the ${w} s walk signal.`),
-      wait: (s, need, has, cycle, fits) =>
+      wait: (s, need, has, cycle) =>
         (need > has ? `To let this person finish on the flashing red, it would last <b>${need} s instead of ${has} s</b>. ` : "") +
-        `Timing every crossing at ${s} for this pace takes a cycle of at least <b>${cycle} s</b>. ` +
-        (fits ? "The plan has 150 s." : "<b>It does not fit</b> in the plan's 150 s."),
+        `Timing every crossing at ${s} for this pace takes a cycle of at least <b>${short(cycle)} s</b>. ` +
+        (cycle <= CYCLE ? `The plan has ${CYCLE} s.`
+          : `<b>It does not fit</b> in the plan's ${CYCLE} s, ${cycle <= SLOW_CYCLE ? "but it does in" : "or in"} the ${SLOW_CYCLE} s tested below.`),
       bands: ["Walk signal", "Flashing red", "Steady red", "Cross traffic has green"],
       toGo: (m) => `${m} m to go`,
       caption: "Across: the road, to scale. Down: time, one dot per second.",
       costTitle: "What it costs the avenue to give more time",
-      costSub: "We timed every crossing for 0.9 m/s instead of 1.1 and ran the same rush hour with 20 seeds. In the survey, 69.7% walked more slowly than 0.9 m/s too. The cycle stayed at 150 s. Each figure is the extra time lost per trip, or waited on foot, with a 95% interval. The test measures delay, not safety.",
+      costSub: () => `We timed every crossing for 0.9 m/s instead of 1.1 and ran the same rush hour with ${DATA.seeds.length} seeds. ${limit} then needs a cycle of ${short(needAtSlowPace(limit))} s. All signals share one cycle, so this plan has ${SLOW_CYCLE} s everywhere instead of ${CYCLE}. We also ran 1.1 m/s with ${SLOW_CYCLE} s, to separate the longer cycle from the longer crossing times. Each figure is the extra time lost per trip, or waited on foot, with a 95% interval. In the survey, 69.7% walked more slowly than 0.9 m/s too. The test measures delay, not safety.`,
       costRows: { car: "Each car", bus_passenger: "Each bus passenger", pedestrian_wait: "Each person on foot" },
+      costParts: { longer_cycle: "from the longer cycle", longer_crossing_times: "from the longer crossing times" },
       costCols: ["", "All signals start together", "Green wave"],
       costCell: (d) => `${n(d.base_s, 0)} to ${n(d.base_s + d.change_s, 0)} s`, unclear: "no clear change",
       cycleTitle: "Where the plan stops fitting",
-      costNote: (m, map, car, bus) => `The simulation draws one crossing at S09 at a slant, ${m} m long. Its line on OpenStreetMap is ${map} m long. When we time it for ${map} m, each car loses ${car[0]} s more with all signals starting together and ${car[1]} s more on the green wave. Each bus passenger loses ${bus[0]} and ${bus[1]} s.`,
-      cycleSub: (map, s) => `Shortest cycle, in seconds, if every crossing at the signal is timed for this pace. The plan has 150 s. The slanted crossing inflates the S09 row: timed for ${map} m, S09 needs ${s} s at 0.7 m/s.`,
-      over: "too long", none: "no crossing on the map",
+      partsNote: (car, bus, total) => `Because of rounding, the two parts can miss their total by 0.1 s. With all signals starting together, the longer cycle alone changes the time lost by each car by ${car} s. On the green wave, it accounts for ${bus} of the ${total} s for each bus passenger. The buses follow one timetable in every run. Almost half of the Corredor ABD trunk buses are on routes that leave every 300, 600 or 1,200 s, exact multiples of 150 s, so another cycle changes the point of the cycle at which they reach each signal. The 95% intervals do not cover that.`,
+      costNote: (m, map, car, bus) => `The simulation draws one crossing at S09 at a slant, ${m} m long. Its line on OpenStreetMap is ${map} m long. When we time it for ${map} m, the total for each car is ${car[0]} s with all signals starting together and ${car[1]} s on the green wave. For each bus passenger it is ${bus[0]} and ${bus[1]} s.`,
+      cycleSub: (map, s) => `Shortest cycle, in seconds, if every crossing at the signal is timed for this pace. The plan has ${CYCLE} s, and the slower plan tested above has ${SLOW_CYCLE} s. The slanted crossing inflates the S09 row: timed for ${map} m, S09 needs ${s} s at 0.7 m/s.`,
+      over: "too long", mid: `only in ${SLOW_CYCLE} s`, none: "no crossing on the map",
       moreTitle: `All ${DATA.crossings.length} crossings, sources and limits`,
       cols: ["Signal", "Street crossed", "Length", "Walk signal", "Flashing red", "Cross traffic starts, after the walk signal", "Slowest pace that is across in time"],
       limits: () => [
@@ -274,6 +288,7 @@
         `Brazil's ${link("manual", "signal manual (Volume V, 2022, page 78)")} usually takes 1.2 m/s plus 1 s to react. Where people with reduced mobility cross often, or people are seen to walk more slowly, it asks for values measured on site. The study uses 1.1 m/s and no reaction time. With that 1 s, the ${n(safePace, 2)} m/s at the top of this page becomes ${n(safePaceWithReaction, 2)} m/s.`,
         `Each crossing is counted on its own. At S01, S05, S06 and S09 the parts of the avenue get their walk signals at different times, so the whole way over takes more than one. At S07 the simulation stops after ${n(tightest.S07.length_m, 1)} m, but the marked crossing on OpenStreetMap goes on over the other side of the avenue.`,
         "Car and pedestrian volumes, signal timings and bus occupancy are assumptions. Bus passengers are weighted at 70 per northbound trunk bus, 40 southbound and 35 on other buses. The people simulated on foot keep the simulator's usual pace.",
+        "This page uses version 0.6 of the simulated network, where southbound trunk buses have their own lane. The viewer still shows version 0.5.",
         `Road map: © ${link("map", "OpenStreetMap contributors")}. Bus timetable: ARTESP.`
       ]
     },
@@ -291,22 +306,25 @@
       caught: (m, m2) => `Faltam ${m} m quando o vermelho piscante acaba e ${m2} m quando abre o verde dos carros.`,
       law: `O motorista deve esperar a pessoa terminar, mesmo depois que o sinal muda (${link("law", "Código de Trânsito, artigo 70")}).`,
       affected: (s, w) => (s === w ? "Isso acontece com todos que começam no verde do pedestre." : `Isso acontece com quem começa nos últimos ${s} s dos ${w} s de verde do pedestre.`),
-      wait: (s, need, has, cycle, fits) =>
+      wait: (s, need, has, cycle) =>
         (need > has ? `Para essa pessoa terminar no vermelho piscante, ele duraria <b>${need} s em vez de ${has} s</b>. ` : "") +
-        `Calcular todas as travessias do ${s} para esse passo exige um ciclo de pelo menos <b>${cycle} s</b>. ` +
-        (fits ? "O plano tem 150 s." : "<b>Não cabe</b> nos 150 s do plano."),
+        `Calcular todas as travessias do ${s} para esse passo exige um ciclo de pelo menos <b>${short(cycle)} s</b>. ` +
+        (cycle <= CYCLE ? `O plano tem ${CYCLE} s.`
+          : `<b>Não cabe</b> nos ${CYCLE} s do plano, ${cycle <= SLOW_CYCLE ? "mas cabe nos" : "nem nos"} ${SLOW_CYCLE} s testados abaixo.`),
       bands: ["Verde do pedestre", "Vermelho piscante", "Vermelho fixo", "Verde dos carros que cruzam"],
       toGo: (m) => `faltam ${m} m`,
       caption: "Na horizontal, a rua em escala. Para baixo, o tempo: um ponto por segundo.",
       costTitle: "Quanto custa à avenida dar mais tempo",
-      costSub: "Calculamos todas as travessias para 0,9 m/s em vez de 1,1 e repetimos a mesma hora de pico com 20 sementes. Na pesquisa, 69,7% também andaram mais devagar que 0,9 m/s. O ciclo continuou em 150 s. Cada valor é o tempo a mais perdido por viagem, ou esperado a pé, com intervalo de 95%. O teste mede atraso, não segurança.",
+      costSub: () => `Calculamos todas as travessias para 0,9 m/s em vez de 1,1 e repetimos a mesma hora de pico com ${DATA.seeds.length} sementes. O ${limit} passa a precisar de um ciclo de ${short(needAtSlowPace(limit))} s. Todos os semáforos usam o mesmo ciclo, então esse plano tem ${SLOW_CYCLE} s em todos, em vez de ${CYCLE}. Também simulamos 1,1 m/s com ${SLOW_CYCLE} s, para separar o efeito do ciclo mais longo do efeito dos tempos de travessia. Cada valor é o tempo a mais perdido por viagem, ou esperado a pé, com intervalo de 95%. Na pesquisa, 69,7% também andaram mais devagar que 0,9 m/s. O teste mede atraso, não segurança.`,
       costRows: { car: "Cada carro", bus_passenger: "Cada passageiro de ônibus", pedestrian_wait: "Cada pessoa a pé" },
+      costParts: { longer_cycle: "pelo ciclo mais longo", longer_crossing_times: "pelos tempos de travessia mais longos" },
       costCols: ["", "Todos os sinais abrem juntos", "Onda verde"],
       costCell: (d) => `de ${n(d.base_s, 0)} a ${n(d.base_s + d.change_s, 0)} s`, unclear: "sem mudança clara",
       cycleTitle: "Onde o plano deixa de caber",
-      costNote: (m, map, car, bus) => `A simulação traça uma travessia do S09 na diagonal, com ${m} m. No OpenStreetMap, a linha dela tem ${map} m. Quando calculamos para ${map} m, cada carro perde ${car[0]} s a mais com todos os sinais abrindo juntos e ${car[1]} s a mais na onda verde. Cada passageiro de ônibus perde ${bus[0]} e ${bus[1]} s.`,
-      cycleSub: (map, s) => `Menor ciclo possível, em segundos, se todas as travessias do semáforo forem calculadas para esse passo. O plano tem 150 s. A travessia na diagonal aumenta a linha do S09: calculado para ${map} m, o S09 precisa de ${s} s a 0,7 m/s.`,
-      over: "não cabe", none: "sem travessia no mapa",
+      partsNote: (car, bus, total) => `Por causa do arredondamento, a soma das duas partes pode diferir do total em 0,1 s. Com todos os sinais abrindo juntos, o ciclo mais longo sozinho muda o tempo perdido por carro em ${car} s. Na onda verde, vêm dele ${bus} dos ${total} s de cada passageiro de ônibus. Os ônibus seguem o mesmo horário em todas as simulações. Quase metade dos ônibus do Corredor ABD é de linhas que saem a cada 300, 600 ou 1.200 s, múltiplos exatos de 150 s, então outro ciclo muda em que ponto do ciclo eles chegam a cada semáforo. Os intervalos de 95% não cobrem isso.`,
+      costNote: (m, map, car, bus) => `A simulação traça uma travessia do S09 na diagonal, com ${m} m. No OpenStreetMap, a linha dela tem ${map} m. Quando calculamos para ${map} m, o total de cada carro é ${car[0]} s com todos os sinais abrindo juntos e ${car[1]} s na onda verde. O de cada passageiro de ônibus é ${bus[0]} e ${bus[1]} s.`,
+      cycleSub: (map, s) => `Menor ciclo possível, em segundos, se todas as travessias do semáforo forem calculadas para esse passo. O plano tem ${CYCLE} s, e o plano mais lento testado acima tem ${SLOW_CYCLE} s. A travessia na diagonal aumenta a linha do S09: calculado para ${map} m, o S09 precisa de ${s} s a 0,7 m/s.`,
+      over: "não cabe", mid: `só em ${SLOW_CYCLE} s`, none: "sem travessia no mapa",
       moreTitle: `As ${DATA.crossings.length} travessias, fontes e limites`,
       cols: ["Semáforo", "Via atravessada", "Comprimento", "Verde do pedestre", "Vermelho piscante", "Verde dos carros, depois do verde do pedestre", "Passo mais lento que termina a tempo"],
       limits: () => [
@@ -314,6 +332,7 @@
         `O ${link("manual", "manual brasileiro de semáforos (Volume V, 2022, página 78)")} costuma adotar 1,2 m/s mais 1 s de reação. Onde pessoas com mobilidade reduzida atravessam com frequência, ou onde se observam passos mais lentos, ele pede valores medidos no local. O estudo usa 1,1 m/s sem tempo de reação. Com esse 1 s, os ${n(safePace, 2)} m/s do alto da página passam a ${n(safePaceWithReaction, 2)} m/s.`,
         `Cada travessia é contada separadamente. No S01, S05, S06 e S09, as partes da avenida abrem para o pedestre em momentos diferentes, então o caminho todo exige mais de um sinal. No S07 a simulação para em ${n(tightest.S07.length_m, 1)} m, mas a faixa marcada no OpenStreetMap continua pelo outro lado da avenida.`,
         "Volumes de carros e pedestres, tempos dos semáforos e lotação dos ônibus são suposições. O peso é de 70 passageiros por ônibus do corredor no sentido Centro, 40 no sentido oposto e 35 nos demais. As pessoas simuladas a pé mantêm o passo usual do simulador.",
+        "Esta página usa a versão 0.6 da rede simulada, em que os ônibus do Corredor ABD no sentido São Bernardo têm faixa própria. O visualizador ainda mostra a versão 0.5.",
         `Mapa: © ${link("map", "colaboradores do OpenStreetMap")}. Horários de ônibus: ARTESP.`
       ]
     }
@@ -328,6 +347,10 @@
     return (value < 0 && Number(s) !== 0 ? "−" : "") + (lang === "pt" ? s.replace(".", ",") : s);
   }
   const short = (value) => n(value, 1).replace(/[.,]0$/, "");
+  const change = (d) => `${d.change_s < 0.05 ? "" : "+"}${n(d.change_s, 1)}`;
+  // Keep a number and its unit on the same line.
+  const keep = (text) => text.replace(/(\d) (m\/s|s|m)(?![\wÀ-ÿ])/g, "$1\u00a0$2");
+  const isClear = (d) => Math.abs(d.change_s) > d.ci95_s;
 
   // What happens to someone who steps off `start` seconds after the walk signal starts.
   function walker(c, pace, start) {
@@ -438,30 +461,30 @@
     const html = `<dt>${KEY.late}${T.late}</dt><dd>${describe(T, late)}${affected}${law}</dd><dt>${KEY.early}${T.early}</dt><dd>${describe(T, early)}</dd>`;
     if ($("starts").innerHTML !== html) $("starts").innerHTML = html;
 
-    const cycle = DATA.shortest_cycle_s[signal][DATA.shortest_cycle_s.speeds_ms.indexOf(pace)];
+    const cycle = SHORTEST[signal][SPEEDS.indexOf(pace)];
     const need = Math.ceil(c.length_m / pace - 1e-9);
-    $("wait").innerHTML = T.wait(signal, need, short(c.clearance_s), short(cycle), cycle <= DATA.cycle_s);
+    $("wait").innerHTML = T.wait(signal, need, short(c.clearance_s), cycle);
     drawChart(T, c, late, early, pace);
   }
 
   function costTable(T) {
     const plans = ["EXP-00", "EXP-02"];
-    const rows = Object.entries(T.costRows).map(([key, name]) => `<tr><th scope="row">${name}</th>${plans.map((p) => {
-      const d = DATA.cost[p][key];
-      const dec = Math.abs(d.change_s) < 10 ? 1 : 0;
-      return `<td><b>${d.change_s < 0 ? "" : "+"}${n(d.change_s, dec)} s</b> ±&nbsp;${n(d.ci95_s, dec)}<span>${Math.abs(d.change_s) > d.ci95_s ? T.costCell(d) : T.unclear}</span></td>`;
-    }).join("")}</tr>`).join("");
+    const row = (cls, name, cell) => `<tr${cls}><th scope="row">${name}</th>${plans.map((p) => `<td>${cell(DATA.cost[p])}</td>`).join("")}</tr>`;
+    const rows = Object.entries(T.costRows).map(([who, name]) =>
+      row("", name, ({ total: { [who]: d } }) => `<b>${change(d)} s</b> ±&nbsp;${n(d.ci95_s, 1)}<span>${isClear(d) ? keep(T.costCell(d)) : T.unclear}</span>`) +
+      Object.entries(T.costParts).map(([part, label]) =>
+        row(' class="part"', label, ({ [part]: { [who]: d } }) => `${change(d)} s ±&nbsp;${n(d.ci95_s, 1)}${isClear(d) ? "" : `<span>${T.unclear}</span>`}`)).join("")).join("");
     return `<table><thead><tr>${T.costCols.map((h) => (h ? `<th scope="col">${h}</th>` : "<td></td>")).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   function cycleTable(T) {
     const speeds = [1.2, 1.1, 1.0, 0.9, 0.8, 0.7];
-    const { speeds_ms: all, ...signals } = DATA.shortest_cycle_s;
-    const body = Object.entries(signals).map(([s, values]) => {
+    const body = Object.entries(SHORTEST).map(([s, values]) => {
       const cells = tightest[s]
         ? speeds.map((v) => {
-            const value = values[all.indexOf(v)];
-            return value > DATA.cycle_s ? `<td class="over">${short(value)}<span>${T.over}</span></td>` : `<td>${short(value)}</td>`;
+            const value = values[SPEEDS.indexOf(v)];
+            const fit = value <= CYCLE ? "" : value <= SLOW_CYCLE ? "mid" : "over";
+            return fit ? `<td class="${fit}">${short(value)}<span>${keep(T[fit])}</span></td>` : `<td>${short(value)}</td>`;
           }).join("")
         : `<td colspan="${speeds.length}">${T.none}</td>`;
       return `<tr><th scope="row">${s}</th>${cells}</tr>`;
@@ -494,12 +517,16 @@
     $("paces").innerHTML = T.paces.map(([v, text]) => `<button type="button" class="pill" data-pace="${v}"><b>${n(v, v === 0.75 ? 2 : 1)}</b>${text}</button>`).join("");
     $("signals").innerHTML = Object.keys(tightest).map((s) =>
       `<label class="pill"><input type="radio" name="signal" value="${s}"${s === signal ? " checked" : ""} />${s}</label>`).join("");
-    for (const id of ["costTitle", "costSub", "cycleTitle", "moreTitle"]) $(id).textContent = T[id];
+    for (const id of ["costTitle", "cycleTitle", "moreTitle"]) $(id).textContent = T[id];
+    $("costSub").textContent = keep(T.costSub());
     const s09 = DATA.s09_as_mapped;
-    const lost = (who) => ["EXP-00", "EXP-02"].map((p) => n(s09.cost[p][who].change_s, 0));
+    const withInterval = (d) => `${change(d)}\u00a0±\u00a0${n(d.ci95_s, 1)}`;
+    const lost = (who) => ["EXP-00", "EXP-02"].map((p) => withInterval(s09.cost[p].total[who]));
+    $("partsNote").textContent = keep(T.partsNote(withInterval(DATA.cost["EXP-00"].longer_cycle.car),
+      ...["longer_cycle", "total"].map((part) => change(DATA.cost["EXP-02"][part].bus_passenger))));
     const mapped = n(s09.mapped_m, 1);
-    $("costNote").textContent = T.costNote(n(s09.drawn_m, 1), mapped, lost("car"), lost("bus_passenger"));
-    $("cycleSub").textContent = T.cycleSub(mapped, short(s09.shortest_cycle_s[DATA.shortest_cycle_s.speeds_ms.indexOf(0.7)]));
+    $("costNote").textContent = keep(T.costNote(n(s09.drawn_m, 1), mapped, lost("car"), lost("bus_passenger")));
+    $("cycleSub").textContent = keep(T.cycleSub(mapped, short(s09.shortest_cycle_s[SPEEDS.indexOf(0.7)])));
     $("cost").innerHTML = costTable(T);
     $("cycle").innerHTML = cycleTable(T);
     $("more").innerHTML = moreHtml(T);

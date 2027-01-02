@@ -168,28 +168,61 @@ def build_pereira_barreto(repo_root: Path) -> dict:
     def nb_speed(exp_id: str) -> float:
         return round(spine_km / (ex_by_id[exp_id]["car_nb_mean_time_s_mean"] / 3600.0), 1)
 
+    def fmt_min_sec(sec: float) -> str:
+        total = int(round(sec))
+        return f"{total // 60}m {total % 60:02d}s"
+
+    ex0 = ex_by_id["EXP-00"]
+    ex1 = ex_by_id["EXP-01"]
+    ex2 = ex_by_id["EXP-02"]
+    ex6 = ex_by_id["EXP-06"]
+
     pick = [
         ("before", "EXP-00", {"en": "Before: Unsynced", "pt": "Antes: Sem sincronia"}, "baseline"),
-        ("wave", "EXP-02", {"en": "Green Wave (−27%, R$ 0)", "pt": "Onda Verde (−27%, R$ 0)"}, "after"),
-        ("combined", "EXP-06", {"en": "Wave + Flex (−52%)", "pt": "Onda + Flex (−52%)"}, "best"),
-        ("steal", "EXP-01", {"en": "Steal +15s Cross", "pt": "Tirar +15s lateral"}, "warn"),
+        (
+            "wave",
+            "EXP-02",
+            {
+                "en": f"Green Wave ({ex2['delta_pct_person_hours_lost']:+.0f}% ph)",
+                "pt": f"Onda Verde ({ex2['delta_pct_person_hours_lost']:+.0f}% hp)",
+            },
+            "after",
+        ),
+        (
+            "combined",
+            "EXP-06",
+            {
+                "en": f"Wave + Flex ({ex6['delta_pct_veh_hours_total']:+.0f}% vh)",
+                "pt": f"Onda + Flex ({ex6['delta_pct_veh_hours_total']:+.0f}% hv)",
+            },
+            "best",
+        ),
+        (
+            "steal",
+            "EXP-01",
+            {
+                "en": f"Steal +15s ({ex1['delta_pct_person_hours_lost']:+.0f}% ph)",
+                "pt": f"Tirar +15s ({ex1['delta_pct_person_hours_lost']:+.0f}% hp)",
+            },
+            "warn",
+        ),
     ]
     notes = {
         "before": {
-            "en": "Uncoordinated 9 signals trap cars in stop-and-go (9m 56s over 2.4 km, ~14.6 km/h avg).",
-            "pt": "9 semáforos sem sincronia prendem os carros em anda-e-para (9m 56s nos 2,4 km, média 14,6 km/h).",
+            "en": f"v0.6 two-way ABD busway: unsynced 9 signals average {fmt_min_sec(ex0['car_nb_mean_time_s_mean'])} over 2.4 km (~{nb_speed('EXP-00'):.1f} km/h).",
+            "pt": f"v0.6 faixa ABD bidirecional: 9 semáforos sem sincronia levam {fmt_min_sec(ex0['car_nb_mean_time_s_mean'])} nos 2,4 km (~{nb_speed('EXP-00'):.1f} km/h).",
         },
         "wave": {
-            "en": "Coordinating all 9 traffic lights cuts person-hours lost −26.7%, speeds up ABD buses +7.4%, and shrinks cross-street queues −6.6%.",
-            "pt": "Sincronizar os 9 semáforos reduz −26,7% das horas-pessoa perdidas, acelera o ABD +7,4% e reduz filas laterais em −6,6%.",
+            "en": f"Coordinating all 9 lights cuts {ex2['delta_pct_veh_hours_total']:+.1f}% veh-h and {ex2['delta_pct_person_hours_lost']:+.1f}% person-h, speeds NB ABD {ex2['delta_pct_trolley_nb_speed_kmh']:+.1f}%, and keeps pedestrian wait flat ({ex2['paired_delta_ped_mean_wait_s_mean']:+.1f}s).",
+            "pt": f"Sincronizar os 9 semáforos corta {ex2['delta_pct_veh_hours_total']:+.1f}% h-veíc e {ex2['delta_pct_person_hours_lost']:+.1f}% horas-pessoa, acelera o ABD norte {ex2['delta_pct_trolley_nb_speed_kmh']:+.1f}% e mantém pedestres estáveis ({ex2['paired_delta_ped_mean_wait_s_mean']:+.1f}s).",
         },
         "combined": {
-            "en": "Green wave + 15% core-peak stagger cuts car trip nearly in half (9m 56s → 5m 14s, −51.6% veh-h).",
-            "pt": "Onda verde + 15% de escalonamento de horários corta a viagem quase pela metade (9m 56s → 5m 14s, −51,6% h-veíc).",
+            "en": f"Green wave + TSP + 15% core-peak stagger cuts car trips {fmt_min_sec(ex0['car_nb_mean_time_s_mean'])} → {fmt_min_sec(ex6['car_nb_mean_time_s_mean'])} ({ex6['delta_pct_veh_hours_total']:+.1f}% veh-h, {ex6['delta_pct_person_hours_lost']:+.1f}% person-h).",
+            "pt": f"Onda verde + TSP + 15% de escalonamento reduz a viagem de {fmt_min_sec(ex0['car_nb_mean_time_s_mean'])} → {fmt_min_sec(ex6['car_nb_mean_time_s_mean'])} ({ex6['delta_pct_veh_hours_total']:+.1f}% h-veíc, {ex6['delta_pct_person_hours_lost']:+.1f}% horas-pessoa).",
         },
         "steal": {
-            "en": "Stealing +15s from cross streets looks faster on the avenue—but spikes side-street queues +7.0% and pedestrian wait +7.5%.",
-            "pt": "Tirar +15s das transversais só empurra o problema: filas nos bairros crescem +7,0% e espera de pedestres sobe +7,5%.",
+            "en": f"Stealing +15s from cross streets speeds both bus ways ({ex1['delta_pct_person_hours_lost']:+.1f}% person-h), but grows cross queues {ex1['delta_pct_cross_max_queue_veh']:+.1f}% and pedestrian wait {ex1['paired_delta_ped_mean_wait_s_mean']:+.1f}s.",
+            "pt": f"Tirar +15s das transversais acelera ônibus nos dois sentidos ({ex1['delta_pct_person_hours_lost']:+.1f}% horas-pessoa), mas aumenta filas laterais {ex1['delta_pct_cross_max_queue_veh']:+.1f}% e espera de pedestres {ex1['paired_delta_ped_mean_wait_s_mean']:+.1f}s.",
         },
     }
 
@@ -207,21 +240,21 @@ def build_pereira_barreto(repo_root: Path) -> dict:
             else:
                 sp_map[seg["id"]] = cross_v
 
-        car_min = ex["car_nb_mean_time_s_mean"] / 60.0
+        trip_str = fmt_min_sec(ex["car_nb_mean_time_s_mean"])
         scenarios[key] = {
             "label": label,
             "tone": tone,
             "kpis": {
                 "en": [
-                    {"l": "NB Car Trip", "v": f"{int(car_min)}m {int((car_min % 1) * 60):02d}s"},
+                    {"l": "NB Car Trip", "v": trip_str},
                     {"l": "Person-Hours Δ", "v": f"{ex.get('delta_pct_person_hours_lost', 0.0):+.1f}%"},
-                    {"l": "ABD Trolley", "v": f"{ex['trolley_nb_speed_kmh_mean']:.1f} km/h"},
+                    {"l": "ABD NB / SB", "v": f"{ex['trolley_nb_speed_kmh_mean']:.1f} / {ex['trolley_sb_speed_kmh_mean']:.1f}"},
                     {"l": "Cross Queue Δ", "v": f"{ex.get('delta_pct_cross_max_queue_veh', 0.0):+.1f}%"},
                 ],
                 "pt": [
-                    {"l": "Carro Centro", "v": f"{int(car_min)}m {int((car_min % 1) * 60):02d}s"},
+                    {"l": "Carro Centro", "v": trip_str},
                     {"l": "Horas-Pessoa Δ", "v": f"{ex.get('delta_pct_person_hours_lost', 0.0):+.1f}%"},
-                    {"l": "Trólebus ABD", "v": f"{ex['trolley_nb_speed_kmh_mean']:.1f} km/h"},
+                    {"l": "ABD N / S", "v": f"{ex['trolley_nb_speed_kmh_mean']:.1f} / {ex['trolley_sb_speed_kmh_mean']:.1f}"},
                     {"l": "Fila Lateral Δ", "v": f"{ex.get('delta_pct_cross_max_queue_veh', 0.0):+.1f}%"},
                 ],
             },
@@ -354,18 +387,12 @@ def build_bh_roundabout(repo_root: Path) -> dict:
     }
 
 
-def build_av_dos_estados_optional(repo_root: Path) -> tuple[dict, dict] | None:
-    """Optionally include Av. dos Estados if that simulation directory is present in the checkout."""
+def build_av_dos_estados(repo_root: Path) -> dict:
+    """Extract street segments, CPTM stations, and 0.80x SUMO scenarios for Av. dos Estados."""
     sim_dir = repo_root / "simulations" / "santo-andre-av-dos-estados"
-    geom_path = sim_dir / "corridor_geometry.json"
-    res_path = sim_dir / "experiment_results.json"
-    build_path = sim_dir / "build_replay_html.py"
-    if not (geom_path.exists() and res_path.exists() and build_path.exists()):
-        return None
-
-    geom = json.loads(geom_path.read_text(encoding="utf-8"))
-    res = json.loads(res_path.read_text(encoding="utf-8"))
-    build_src = build_path.read_text(encoding="utf-8")
+    geom = json.loads((sim_dir / "corridor_geometry.json").read_text(encoding="utf-8"))
+    res = json.loads((sim_dir / "experiment_results.json").read_text(encoding="utf-8"))
+    build_src = (sim_dir / "build_replay_html.py").read_text(encoding="utf-8")
 
     match = re.search(r"SEG_META\s*=\s*\[(.*?)\n\]", build_src, re.S)
     seg_meta = []
@@ -454,7 +481,7 @@ def build_av_dos_estados_optional(repo_root: Path) -> tuple[dict, dict] | None:
         {"name": st["name"], "lat": round(st["lat"], 6), "lng": round(st["lon"], 6), "kind": "station"}
         for st in geom["stations"]
     ]
-    street_obj = {
+    return {
         "bounds": [
             [min(p[0] for p in coords_ll), min(p[1] for p in coords_ll)],
             [max(p[0] for p in coords_ll), max(p[1] for p in coords_ll)],
@@ -464,55 +491,30 @@ def build_av_dos_estados_optional(repo_root: Path) -> tuple[dict, dict] | None:
         "segments": segments,
         "landmarks": landmarks,
     }
-    manifest_entry = {
-        "id": "santo-andre-av-dos-estados",
-        "kind": "corridor",
-        "status": "merged",
-        "prUrl": "https://github.com/Tokens4Humanity/via-appia/pull/13",
-        "repoPath": "simulations/santo-andre-av-dos-estados",
-        "viewerType": "iframe",
-        "viewerUrl": "sims/av-dos-estados/index.html",
-        "lat": -23.619,
-        "lng": -46.551,
-        "zoom": 13,
-        "badgeColor": "#285cf5",
-        "city": {"en": "Santo André → São Paulo, SP", "pt": "Santo André → São Paulo, SP"},
-        "title": {"en": "Av. dos Estados (13.52 km)", "pt": "Av. dos Estados (13,52 km)"},
-        "shortMetric": {"en": "−84% jam · 150 runs", "pt": "−84% fila · 150 rodadas"},
-        "headline": {
-            "en": "Retiming one 2-lane traffic light at Tamanduateí (+8s) captures 74% of viaduct-widening relief at near-zero cost. Widening Av. dos Estados in ABC yields zero gain.",
-            "pt": "Reprogramar um único semáforo de 2 faixas em Tamanduateí (+8s) captura 74% do ganho de alargar o viaduto a custo quase zero. Alargar a Av. dos Estados no ABC dá ganho zero.",
-        },
-        "calibration": {"en": "Geometry & OD 2023 observed · volumes assumed", "pt": "Geometria e OD 2023 observados · volumes estimados"},
-        "observed": {
-            "en": "Unscaled UTM 23 OpenStreetMap layout (13.522 km, 2L pinch at way 272901969), Metro-SP OD 2023 baselines, fixed 10/6 bph GTFS trunk bus schedule.",
-            "pt": "Traçado OpenStreetMap UTM 23 exato (13,522 km, afunilamento 2L na way 272901969), base OD 2023 do Metrô-SP e grade fixa GTFS 10/6 ônibus/h.",
-        },
-        "assumed": {
-            "en": "Peak car volumes (0.72×/0.80×/0.88×) and cross-street flows pending municipal counts; free downstream Ipiranga exit.",
-            "pt": "Volumes de pico (0,72×/0,80×/0,88×) e transversais aguardando contagens municipais; saída livre no Ipiranga.",
-        },
-        "whoGainedWhoWaited": {
-            "en": [
-                "Retime Tamanduateí (+8s): −40% queue (2.3 → 1.4 km), +651 ph/AM net after +4–6 ph cross-street delay.",
-                "Combined package (4L bus + 15% flex + 10% L10 + 5% express): −84% queue (0.4 km), +740 ph (+1,576 ph heavy rush).",
-                "Ruled out: widening ABC 4L→5L (+14 ± 21 ph, flat) and 0%-shift bus lanes (−14 ph).",
-            ],
-            "pt": [
-                "Reprogramar Tamanduateí (+8s): −40% fila (2,3 → 1,4 km), +651 ph/manhã líquidos após +4–6 ph na transversal.",
-                "Pacote combinado (faixa 4L + 15% flex + 10% L10 + 5% expresso): −84% fila (0,4 km), +740 ph.",
-                "Descartados: alargar ABC 4L→5L (+14 ± 21 ph, neutro) e faixa de ônibus sem migração (−14 ph).",
-            ],
-        },
-        "stats": [
-            {"label": {"en": "SUMO runs", "pt": "Rodadas SUMO"}, "value": "150"},
-            {"label": {"en": "Collisions / teleports", "pt": "Colisões / teleportes"}, "value": "0 / 0"},
-            {"label": {"en": "Best zero-capex jam drop", "pt": "Queda fila (custo ~0)"}, "value": "−40% (+8s)"},
-            {"label": {"en": "Combined jam drop", "pt": "Queda fila (combinado)"}, "value": "−84%"},
-        ],
-        "author": "@patrickpassosb",
+
+
+def crossing_notes(summary: dict) -> dict[str, str]:
+    """Use the same crossing times and green-wave delays as the walking-speed viewer."""
+    speed = summary["slow_speed_ms"]
+    cycles = summary["shortest_cycle_s"]
+    index = cycles["speeds_ms"].index(speed)
+    minimum, signal = max((times[index], key) for key, times in cycles.items() if key != "speeds_ms")
+    base, slow = summary["cycle_s"], summary["slow_cycle_s"]
+    cost = summary["cost"]["EXP-02"]["total"]
+    car = f"{cost['car']['change_s']:+.1f}"
+    bus = f"{cost['bus_passenger']['change_s']:+.1f}"
+    return {
+        "en": (
+            f"At {speed:g} m/s, {signal} needs at least {minimum:g} s. The study tested a {slow:g} s cycle "
+            f"instead of {base:g} s. With the green wave, the average change in delay was {car} s per car "
+            f"and {bus} s per bus passenger."
+        ),
+        "pt": (
+            f"A {str(speed).replace('.', ',')} m/s, o {signal} precisa de pelo menos {minimum:g} s. "
+            f"O estudo testou um ciclo de {slow:g} s em vez de {base:g} s. Com a onda verde, a variação média "
+            f"do atraso foi de {car.replace('.', ',')} s por carro e {bus.replace('.', ',')} s por passageiro de ônibus."
+        ),
     }
-    return manifest_entry, street_obj
 
 
 def build_site(repo_root: Path, out_dir: Path) -> dict:
@@ -522,6 +524,7 @@ def build_site(repo_root: Path, out_dir: Path) -> dict:
     (out_dir / "assets").mkdir(parents=True, exist_ok=True)
     (out_dir / "data").mkdir(parents=True, exist_ok=True)
     (out_dir / "sims").mkdir(parents=True, exist_ok=True)
+    (out_dir / "studies").mkdir(parents=True, exist_ok=True)
 
     # Copy core web shell files.
     for fname in ("index.html", "style.css", "app.js"):
@@ -530,6 +533,7 @@ def build_site(repo_root: Path, out_dir: Path) -> dict:
     # Copy canonical repository assets without duplicating binaries in version control.
     shutil.copy2(repo_root / "assets" / "via-appia-icon.png", out_dir / "assets" / "via-appia-icon.png")
     shutil.copy2(repo_root / "studies" / "road-deaths-and-traffic" / "br-116.svg", out_dir / "assets" / "br-116.svg")
+    shutil.copy2(repo_root / "studies" / "closing-roads" / "closing-roads.svg", out_dir / "assets" / "closing-roads.svg")
 
     pb_web = repo_root / "simulations" / "santo-andre-pereira-barreto" / "web"
     shutil.copytree(pb_web, out_dir / "sims" / "pereira-barreto")
@@ -537,27 +541,29 @@ def build_site(repo_root: Path, out_dir: Path) -> dict:
     if inter_font.exists():
         shutil.copy2(inter_font, out_dir / "assets" / "inter.woff2")
 
+    av_html = repo_root / "simulations" / "santo-andre-av-dos-estados" / "web" / "index.html"
+    (out_dir / "sims" / "av-dos-estados").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(av_html, out_dir / "sims" / "av-dos-estados" / "index.html")
+
+    hfc_web = repo_root / "studies" / "how-few-cars" / "web"
+    shutil.copytree(hfc_web, out_dir / "studies" / "how-few-cars")
+
     shutil.copy2(
         repo_root / "simulations" / "belo-horizonte-paulo-piedade-campos" / "results" / "summary.json",
         out_dir / "data" / "bh_summary.json",
     )
 
     manifest = json.loads((repo_root / "web" / "studies.json").read_text(encoding="utf-8"))
+    pb = next(study for study in manifest["studies"] if study["id"] == "santo-andre-pereira-barreto")
+    walking = json.loads((pb_web.parent / "results" / "walking_speed_summary.json").read_text(encoding="utf-8"))
+    for lang, note in crossing_notes(walking).items():
+        pb["whoGainedWhoWaited"][lang].append(note)
+
     streets = {
+        "santo-andre-av-dos-estados": build_av_dos_estados(repo_root),
         "santo-andre-pereira-barreto": build_pereira_barreto(repo_root),
         "belo-horizonte-roundabout": build_bh_roundabout(repo_root),
     }
-
-    # Include Av. dos Estados automatically if present in the working tree.
-    av_opt = build_av_dos_estados_optional(repo_root)
-    if av_opt is not None:
-        entry, av_streets = av_opt
-        av_html = repo_root / "simulations" / "santo-andre-av-dos-estados" / "web" / "index.html"
-        if av_html.exists():
-            (out_dir / "sims" / "av-dos-estados").mkdir(parents=True, exist_ok=True)
-            shutil.copy2(av_html, out_dir / "sims" / "av-dos-estados" / "index.html")
-            manifest["studies"].insert(0, entry)
-            streets["santo-andre-av-dos-estados"] = av_streets
 
     (out_dir / "studies.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (out_dir / "data" / "streets.json").write_text(json.dumps(streets, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")

@@ -1,56 +1,110 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "project": "Via Appia",
   "repo": "https://github.com/Tokens4Humanity/via-appia",
   "discussion": "https://github.com/orgs/Tokens4Humanity/discussions/2",
   "studies": [
     {
+      "id": "santo-andre-av-dos-estados",
+      "kind": "corridor",
+      "status": "merged",
+      "prUrl": "https://github.com/Tokens4Humanity/via-appia/pull/13",
+      "repoPath": "simulations/santo-andre-av-dos-estados",
+      "viewerType": "iframe",
+      "viewerUrl": "sims/av-dos-estados/index.html",
+      "lat": -23.619,
+      "lng": -46.551,
+      "zoom": 13,
+      "badgeColor": "#285cf5",
+      "city": { "en": "Santo André → São Paulo, SP", "pt": "Santo André → São Paulo, SP" },
+      "title": { "en": "Av. dos Estados (13.52 km)", "pt": "Av. dos Estados (13,52 km)" },
+      "shortMetric": { "en": "−84% jam · 150 runs", "pt": "−84% fila · 150 rodadas" },
+      "headline": {
+        "en": "Retiming one 2-lane traffic light at Tamanduateí (+8s) captures 74% of viaduct-widening relief at near-zero cost. Widening Av. dos Estados in ABC yields zero gain.",
+        "pt": "Reprogramar um único semáforo de 2 faixas em Tamanduateí (+8s) captura 74% do ganho de alargar o viaduto a custo quase zero. Alargar a Av. dos Estados no ABC dá ganho zero."
+      },
+      "calibration": { "en": "Geometry & OD 2023 observed · volumes assumed", "pt": "Geometria e OD 2023 observados · volumes estimados" },
+      "observed": {
+        "en": "Unscaled UTM 23 OpenStreetMap layout (13.522 km, 2L pinch at way 272901969), Metro-SP OD 2023 baselines, fixed 10/6 bph GTFS trunk bus schedule.",
+        "pt": "Traçado OpenStreetMap UTM 23 exato (13,522 km, afunilamento 2L na way 272901969), base OD 2023 do Metrô-SP e grade fixa GTFS 10/6 ônibus/h."
+      },
+      "assumed": {
+        "en": "Peak car volumes (0.72×/0.80×/0.88×) and cross-street flows pending municipal counts; free downstream Ipiranga exit.",
+        "pt": "Volumes de pico (0,72×/0,80×/0,88×) e transversais aguardando contagens municipais; saída livre no Ipiranga."
+      },
+      "whoGainedWhoWaited": {
+        "en": [
+          "Retime Tamanduateí (+8s): −40% queue (2.3 → 1.4 km), +651 ph/AM net after +4–6 ph cross-street delay.",
+          "Combined package (4L bus + 15% flex + 10% L10 + 5% express): −84% queue (0.4 km), +740 ph (+1,576 ph heavy rush).",
+          "Ruled out: widening ABC 4L→5L (+14 ± 21 ph, flat) and 0%-shift bus lanes (−14 ph)."
+        ],
+        "pt": [
+          "Reprogramar Tamanduateí (+8s): −40% fila (2,3 → 1,4 km), +651 ph/manhã líquidos após +4–6 ph na transversal.",
+          "Pacote combinado (faixa 4L + 15% flex + 10% L10 + 5% expresso): −84% fila (0,4 km), +740 ph.",
+          "Descartados: alargar ABC 4L→5L (+14 ± 21 ph, neutro) e faixa de ônibus sem migração (−14 ph)."
+        ]
+      },
+      "stats": [
+        { "label": { "en": "SUMO runs", "pt": "Rodadas SUMO" }, "value": "150" },
+        { "label": { "en": "Collisions / teleports", "pt": "Colisões / teleportes" }, "value": "0 / 0" },
+        { "label": { "en": "Zero-capex jam drop", "pt": "Queda fila (custo ~0)" }, "value": "−40% (+8s)" },
+        { "label": { "en": "Combined jam drop", "pt": "Queda fila (combinado)" }, "value": "−84%" }
+      ],
+      "author": "@patrickpassosb"
+    },
+    {
       "id": "santo-andre-pereira-barreto",
       "kind": "corridor",
       "status": "merged",
-      "prUrl": "https://github.com/Tokens4Humanity/via-appia/pull/1",
+      "prUrl": "https://github.com/Tokens4Humanity/via-appia/pull/12",
       "repoPath": "simulations/santo-andre-pereira-barreto",
       "viewerType": "iframe",
       "viewerUrl": "sims/pereira-barreto/index.html",
+      "supportsLang": true,
+      "secondaryViewer": {
+        "label": { "en": "Test slower walking speeds", "pt": "Testar travessias em ritmo mais lento" },
+        "shortLabel": { "en": "Crossings", "pt": "Travessias" },
+        "viewerUrl": "sims/pereira-barreto/crossing.html",
+        "title": { "en": "Av. Pereira Barreto — Pedestrian Crossing Pace", "pt": "Av. Pereira Barreto — Ritmo de Travessia" },
+        "supportsLang": true
+      },
       "lat": -23.671,
       "lng": -46.541,
       "zoom": 14,
       "badgeColor": "#087f79",
       "city": { "en": "Santo André, SP", "pt": "Santo André, SP" },
       "title": { "en": "Av. Pereira Barreto & Corredor ABD (2.4 km)", "pt": "Av. Pereira Barreto e Corredor ABD (2,4 km)" },
-      "shortMetric": { "en": "−27% delay · 9 signals", "pt": "−27% atraso · 9 semáforos" },
+      "shortMetric": { "en": "−18% wave · 9 signals (v0.6)", "pt": "−18% onda · 9 semáforos (v0.6)" },
       "headline": {
-        "en": "Coordinating nine traffic lights cut person-hours lost by 27% without hurting pedestrians or side streets—unlike stealing +15s of green, which grew side queues by 7%.",
-        "pt": "Coordenar nove semáforos reduziu em 27% as horas-pessoa perdidas sem prejudicar pedestres ou transversais—ao contrário de roubar +15s de verde, que aumentou filas laterais em 7%."
+        "en": "With two-way ABD bus lanes (v0.6), coordinating nine lights cuts person-hours by 18% (36% vehicle-hours) with flat pedestrian wait. Stealing +15s of green cuts 23% overall, but grows side queues +7% and pedestrian waits +5s.",
+        "pt": "Com faixas do ABD nos dois sentidos (v0.6), sincronizar os nove semáforos reduz 18% das horas-pessoa (36% h-veículo) sem piorar pedestres. Tirar +15s das transversais reduz 23% no total, mas aumenta filas laterais +7% e espera de pedestres +5s."
       },
-      "calibration": { "en": "Geometry & ARTESP GTFS observed · volumes assumed", "pt": "Geometria e GTFS ARTESP observados · volumes estimados" },
+      "calibration": { "en": "Geometry & ARTESP GTFS observed · volumes assumed (v0.6)", "pt": "Geometria e GTFS ARTESP observados · volumes estimados (v0.6)" },
       "observed": {
-        "en": "OpenStreetMap corridor geometry (2,625 edges, 9 signalized intersections, 25 northbound ABD busway edges) and filtered ARTESP GTFS weekday 07–08h schedules (93 buses/h).",
-        "pt": "Geometria OpenStreetMap (2.625 arestas, 9 semáforos, 25 arestas norte do Corredor ABD) e tabela GTFS ARTESP 07–08h (93 ônibus/h)."
+        "en": "OpenStreetMap corridor geometry (2,638 edges, 9 active signals, one continuous Corredor ABD busway lane each way) and filtered ARTESP GTFS weekday 07–08h schedules (93 buses/h).",
+        "pt": "Geometria OpenStreetMap (2.638 arestas, 9 semáforos ativos, faixa exclusiva do Corredor ABD nos dois sentidos) e tabela GTFS ARTESP 07–08h (93 ônibus/h)."
       },
       "assumed": {
-        "en": "Car (1,940/h) and pedestrian (240/h) volumes plus initial signal offsets; follow-up PR #4 tested 40 random starting offsets (coordination won 7–39% across all 40).",
-        "pt": "Volumes de carros (1.940/h), pedestres (240/h) e defasagens iniciais; o PR #4 testou 40 defasagens aleatórias (coordenação venceu 7–39% em todas)."
+        "en": "Car (1,940/h) and pedestrian (240/h) volumes plus starting timings; 40 random offsets showed green wave beating 38/40 and tying 2/40, though effect sizes depend on busway signal choices. Note: the embedded corridor page still shows v0.5 while this hub and crossing tool use v0.6.",
+        "pt": "Volumes de carros (1.940/h), pedestres (240/h) e planos iniciais; 40 defasagens aleatórias mostraram a onda verde vencendo 38/40 e empatando 2/40, com magnitude sensível às escolhas do corredor. Nota: o replay embutido ainda mostra v0.5 enquanto este painel e o teste de travessia usam v0.6."
       },
       "whoGainedWhoWaited": {
         "en": [
-          "Fair green wave (EXP-02): −26.7% person-hours, +7.4% ABD bus speed, −6.6% side-street queue, pedestrians flat (+1.1%, ~1s).",
-          "Stealing +15s green (EXP-01): side-street queues grew +7.0% and pedestrian waits rose +7.5%.",
-          "Active bus TSP gave ~0 extra gain to already-segregated northbound trolleybuses (−0.09 km/h)."
+          "Fair green wave (EXP-02, v0.6): −36.3% vehicle-hours, −17.9% person-hours, +7.3% NB / −2.6% SB ABD speed, −4.8% side queue vs. ref, pedestrian wait flat (+0.05 s).",
+          "Stealing +15s green (EXP-01, v0.6): −22.7% person-hours (both bus directions faster), but cross-street queues grow +7.1% and pedestrian waits rise +5.3 s (+8.2%)."
         ],
         "pt": [
-          "Onda verde justa (EXP-02): −26,7% horas-pessoa, +7,4% velocidade ABD, −6,6% fila lateral, pedestres estáveis (+1,1%, ~1s).",
-          "Roubar +15s de verde (EXP-01): filas laterais cresceram +7,0% e espera de pedestres subiu +7,5%.",
-          "Prioridade ativa (TSP) deu ganho nulo aos trólebus já segregados no sentido norte (−0,09 km/h)."
+          "Onda verde justa (EXP-02, v0.6): −36,3% h-veículo, −17,9% horas-pessoa, ABD +7,3% norte / −2,6% sul, fila lateral −4,8% vs. ref., pedestres estáveis (+0,05 s).",
+          "Roubar +15s de verde (EXP-01, v0.6): −22,7% horas-pessoa (ônibus mais rápidos nos dois sentidos), mas filas laterais crescem +7,1% e espera de pedestres sobe +5,3 s (+8,2%)."
         ]
       },
       "stats": [
         { "label": { "en": "Corridor", "pt": "Corredor" }, "value": "2.4 km · 9 TLS" },
-        { "label": { "en": "Green-wave gain", "pt": "Ganho onda verde" }, "value": "−27% ph" },
-        { "label": { "en": "Random-offset check", "pt": "Teste 40 defasagens" }, "value": "−7% to −39%" },
-        { "label": { "en": "Pedestrian wait Δ", "pt": "Espera pedestre Δ" }, "value": "+0.7 s" }
+        { "label": { "en": "Green wave (v0.6)", "pt": "Onda verde (v0.6)" }, "value": "−17.9% ph" },
+        { "label": { "en": "+15s green (v0.6)", "pt": "+15s verde (v0.6)" }, "value": "−22.7% ph" },
+        { "label": { "en": "Ped Δ (Wave / +15s)", "pt": "Ped Δ (Onda / +15s)" }, "value": "+0.1s / +5.3s" }
       ],
-      "author": "@patrickpassosb & @IGuiNITE"
+      "author": "@patrickpassosb, @IGuiNITE & @tupizz"
     },
     {
       "id": "belo-horizonte-roundabout",
@@ -101,6 +155,55 @@
       "author": "@IGuiNITE"
     },
     {
+      "id": "how-few-cars",
+      "kind": "study",
+      "status": "merged",
+      "prUrl": "https://github.com/Tokens4Humanity/via-appia/pull/11",
+      "repoPath": "studies/how-few-cars",
+      "viewerType": "iframe",
+      "viewerUrl": "studies/how-few-cars/index.html",
+      "lat": 51.47,
+      "lng": -0.45,
+      "zoom": 6,
+      "badgeColor": "#0b7a6e",
+      "city": { "en": "England (9 regions), Minneapolis & Hong Kong", "pt": "Inglaterra (9 regiões), Minneapolis e Hong Kong" },
+      "title": { "en": "How Many Drivers Must Move to Clear a Jam?", "pt": "Quantos Motoristas Precisam Sair do Pico?" },
+      "shortMetric": { "en": "−4.6% in 2020–22 · jams returned 2023", "pt": "−4,6% em 2020–22 · filas voltaram 2023" },
+      "headline": {
+        "en": "In 9 English motorway regions, half of jam delay vanished in 2020–2022 when rush-hour traffic fell 4.6% (1 in 22 drivers). By 2023, jams were back even though traffic stayed ~5% lower.",
+        "pt": "Em 9 regiões rodoviárias da Inglaterra, metade do atraso sumiu em 2020–2022 com 4,6% menos carros no pico (1 em 22 motoristas). Em 2023 as filas voltaram, mesmo com o tráfego ~5% menor."
+      },
+      "calibration": { "en": "Observed road detector data (11 metro areas)", "pt": "Dados observados de sensores viários (11 regiões)" },
+      "isObserved": true,
+      "observed": {
+        "en": "Measured loop-detector queues in 9 English regions (2019–2026), Minneapolis–Saint Paul, and Hong Kong, plus city street checks in Stockholm, Montevideo, and Berlin.",
+        "pt": "Filas medidas por sensores em 9 regiões inglesas (2019–2026), Minneapolis–Saint Paul e Hong Kong, além de checagens em ruas de Estocolmo, Montevidéu e Berlim."
+      },
+      "assumed": {
+        "en": "The interactive slider uses the cautious all-years motorway fit (7.0% cut for half delay); from 2023 on no reliable fit holds, and city streets needed larger cuts (13%–29% in Stockholm and Montevideo).",
+        "pt": "O simulador usa o ajuste cauteloso de todos os anos (7,0% para metade do atraso); a partir de 2023 não há ajuste confiável, e ruas urbanas exigiram cortes maiores (13%–29% em Estocolmo e Montevidéu)."
+      },
+      "whoGainedWhoWaited": {
+        "en": [
+          "2020–2022 English motorways: −4.6% rush-hour traffic (3.7%–8.3%) coincided with half of motorway jam delay gone.",
+          "2023–2026 break: jams returned (86%–127% of 2019 delay) despite traffic still 1%–5% lower—no city can count on 5% or 7% today.",
+          "Interactive page: choose any of 11 metro areas and move rush-hour trips to compare the fitted rule against the wide observed scatter."
+        ],
+        "pt": [
+          "Rodovias inglesas (2020–2022): −4,6% de tráfego no pico (3,7%–8,3%) coincidiu com metade do atraso eliminado.",
+          "Quebra em 2023–2026: filas voltaram (86%–127% de 2019) mesmo com tráfego 1%–5% menor — nenhuma cidade pode contar com 5% ou 7% hoje.",
+          "Página interativa: escolha qualquer uma das 11 regiões e mova viagens do pico para comparar a regra com a dispersão real observada."
+        ]
+      },
+      "stats": [
+        { "label": { "en": "Metro areas", "pt": "Regiões" }, "value": "11" },
+        { "label": { "en": "Half-jam (2020–22)", "pt": "½ fila (2020–22)" }, "value": "−4.6% (1/22)" },
+        { "label": { "en": "All-years fit", "pt": "Ajuste geral" }, "value": "−7.0% (1/14)" },
+        { "label": { "en": "2023–26 link", "pt": "Relação 2023–26" }, "value": "None / broke" }
+      ],
+      "author": "@luciahrmees"
+    },
+    {
       "id": "brazil-road-deaths-br116",
       "kind": "study",
       "status": "merged",
@@ -120,6 +223,7 @@
         "pt": "Na BR-116, os trechos com mais mortes ficam entre SP e RJ—mas as maiores taxas por veículo-km migram para MG, BA e CE. Só 7 dos 38 piores trechos coincidem."
       },
       "calibration": { "en": "Observed PRF crash records + DNIT traffic estimates", "pt": "Registros PRF observados + tráfego DNIT" },
+      "isObserved": true,
       "observed": {
         "en": "631,306 federal highway crash records (PRF, 2017–2025) joined with DNIT VMDa traffic estimates across 5,160 stretches (10 km; verified at 5 km and 20 km).",
         "pt": "631.306 registros de sinistros da PRF (2017–2025) cruzados com estimativas de tráfego DNIT em 5.160 trechos de 10 km (verificados em 5 e 20 km)."
@@ -147,6 +251,54 @@
         { "label": { "en": "Next-year rate ratio (reg.)", "pt": "Razão de taxa (reg.)" }, "value": "2.75×" }
       ],
       "author": "@PAMF2 & @Eduardo-Ferraz"
+    },
+    {
+      "id": "closing-roads",
+      "kind": "study",
+      "status": "merged",
+      "prUrl": "https://github.com/Tokens4Humanity/via-appia/pull/11",
+      "repoPath": "studies/closing-roads",
+      "viewerType": "closing_roads",
+      "svgUrl": "assets/closing-roads.svg",
+      "lat": 41.387,
+      "lng": 2.17,
+      "zoom": 5,
+      "badgeColor": "#6d28d9",
+      "city": { "en": "Anaheim, Barcelona, Winnipeg, Chicago & Sioux Falls", "pt": "Anaheim, Barcelona, Winnipeg, Chicago e Sioux Falls" },
+      "title": { "en": "Can Closing a Road Help? (Braess's Paradox)", "pt": "Fechar uma Rua Ajuda? (Paradoxo de Braess)" },
+      "shortMetric": { "en": "5,413 closures · best saves 0.21%", "pt": "5.413 fechamentos · melhor salva 0,21%" },
+      "headline": {
+        "en": "Closing 5,413 road stretches one by one across five benchmark networks almost never helped: 73%–85% made traffic worse, the best single closure saved just 0.21% (~1.7s/trip), and almost none survived ±20% demand swings.",
+        "pt": "Fechar 5.413 trechos um a um em cinco redes quase nunca ajudou: 73%–85% pioraram o trânsito, o melhor fechamento salvou só 0,21% (~1,7s/viagem) e quase nenhum resistiu a ±20% de demanda."
+      },
+      "calibration": { "en": "Static equilibrium models (5 benchmark networks)", "pt": "Modelos de equilíbrio estático (5 redes padrão)" },
+      "observed": {
+        "en": "5,413 single-link closures solved across Anaheim (759), Winnipeg (2,263), Barcelona (1,945), Chicago Sketch sample (295), and Sioux Falls (76), tested under ±10–20% demand changes and 20 capacity noise draws.",
+        "pt": "5.413 fechamentos resolvidos em Anaheim (759), Winnipeg (2.263), Barcelona (1.945), amostra de Chicago (295) e Sioux Falls (76), testados sob ±10–20% de demanda e 20 sorteios de capacidade."
+      },
+      "assumed": {
+        "en": "Static assignment model (no queues, no traffic lights, fixed trips)—designed to test whether textbook Braess's paradox yields meaningful gains in realistic networks.",
+        "pt": "Modelo estático de alocação (sem filas, sem semáforos, viagens fixas) — desenhado para testar se o paradoxo de Braess gera ganhos relevantes em redes reais."
+      },
+      "whoGainedWhoWaited": {
+        "en": [
+          "Best single closure: −0.21% total time in Anaheim (~1.7s on a 13.6-min trip), −0.11% Barcelona, −0.04% Winnipeg, −0.02% Chicago, 0 in Sioux Falls.",
+          "Who loses: even under the best closure, 8.0% (Anaheim) to 20.8% (Barcelona) of trips get longer—up to +56% slower on the worst trip.",
+          "Fragility: only 5 closures across all networks survived both ±20% demand swings and ±10% capacity noise, saving 0.02%–0.08%."
+        ],
+        "pt": [
+          "Melhor fechamento único: −0,21% no tempo total em Anaheim (~1,7s em viagem de 13,6 min), −0,11% Barcelona, −0,04% Winnipeg, −0,02% Chicago, 0 em Sioux Falls.",
+          "Quem perde: mesmo no melhor fechamento, 8,0% (Anaheim) a 20,8% (Barcelona) das viagens pioram — até +56% mais lentas no pior trajeto.",
+          "Fragilidade: apenas 5 fechamentos sobreviveram a ±20% de demanda e ±10% de ruído de capacidade, economizando só 0,02%–0,08%."
+        ]
+      },
+      "stats": [
+        { "label": { "en": "Closures solved", "pt": "Fechamentos" }, "value": "5,413" },
+        { "label": { "en": "Best single closure", "pt": "Melhor fechamento" }, "value": "−0.21%" },
+        { "label": { "en": "Closures that hurt", "pt": "Que pioraram" }, "value": "73%–85%" },
+        { "label": { "en": "Robust survivors", "pt": "Sobreviventes" }, "value": "5 (≤0.08%)" }
+      ],
+      "author": "@luciahrmees"
     }
   ]
 }

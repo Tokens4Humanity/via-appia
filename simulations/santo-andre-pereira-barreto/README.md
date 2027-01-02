@@ -101,6 +101,23 @@ These numbers belong to the published import. [Their size depends on it](#what-h
 
 ---
 
+## What does the green wave change for each vehicle?
+
+Open [`web/lines.html`](web/lines.html) in a browser to see one simulated rush hour (seed `42`) drawn twice, with all signals starting together (`EXP-00`) and with the green wave (`EXP-02`). Each car and each bus is a line. A flat line is a vehicle standing still, and you can follow any of them in both runs.
+
+| Trips with the green wave, seed `42` | Sooner | Later | Unchanged | Change in mean time lost per trip | Same change over the 20 seeds: mean (lowest to highest) |
+|---|---:|---:|---:|---:|---:|
+| Toward Centro, 640 cars | 610 | 27 | 3 | `-193 s` | `-194 s` (`-238` to `-176`) |
+| Toward Centro, 46 buses | 28 | 18 | 0 | `-35 s` | `-45 s` (`-59` to `-32`) |
+| Toward São Bernardo, 540 cars | 350 | 181 | 9 | `-7 s` | `-9 s` (`-15` to `-4`) |
+| Toward São Bernardo, 47 buses | 14 | 25 | 8 | `+24 s` | `+17 s` (`+9` to `+32`) |
+
+- **Busway buses toward São Bernardo lose more time with the wave in all 20 seeds.** The other three groups lose less time in all 20.
+- **This run is ordinary for cars and a bad one for buses.** Busway buses did better than here in 16 of the other 19 seeds toward Centro and in 17 toward São Bernardo.
+- **How to read the columns:** the counts compare trip times and include route `196`. The time lost is for busway buses only. The size of these changes [depends on the import](#what-holds-and-what-depends-on-the-import) too.
+
+---
+
 ## Does the result depend on the starting offsets?
 
 `EXP-00` starts all nine signals at the same instant. That is one particular plan, so we also compared the green wave with **40 random offset plans** (5 seeds each, 200 runs). Green splits, the cycle and the trips stayed the same.
@@ -136,8 +153,9 @@ Every signal plan is statically verified against SUMO's junction foe matrix (`0`
 The crossings above are timed for `1.1 m/s`. In a [2010 São Paulo survey of 1,191 people aged 60 or over](https://doi.org/10.1093/geroni/igx004.3170), `95.7%` walked more slowly than that, and `69.7%` more slowly than `0.9 m/s`. We looked at every crossing and ran `EXP-00` and `EXP-02` again with crossings timed for `0.9 m/s` (20 seeds).
 
 - **The pedestrian signal runs out first. Cross traffic comes later.** At `0.68 m/s` or faster, even someone who steps off at the last moment is across before cross traffic gets green. "Across" means one crossing in the simulated network, and the avenue is split into several.
-- **Giving more time costs drivers and bus passengers more than people on foot.** On the green wave, each car loses `19.8 ± 3.5 s` more per trip and each bus passenger `37.6 ± 3.5 s`. The bus figure falls to `21.5 ± 6.3 s` when one crossing at `S09`, drawn at a slant in the network, is timed for `14.2 m` instead of `32.4 m`. The mean wait on foot rises by `1.2 ± 0.4 s`.
-- **The 150 s cycle fits `0.9 m/s` but not `0.8 m/s`.** At `0.8 m/s`, `S05` needs at least 151 s.
+- **The slower plan needs a longer cycle.** At `0.9 m/s`, `S05` needs at least 154 s. All signals share one cycle, so every signal runs at `155 s` instead of `150 s`. That cycle does not fit `0.85 m/s`. We also ran `1.1 m/s` with `155 s`, to separate the longer cycle from the longer crossing times.
+- **Giving more time costs each car about 8 s per trip:** `7.8 ± 5.2 s` when all signals start together and `7.5 ± 4.0 s` on the green wave. In the first case the longer cycle takes `11.7 ± 3.1 s` off and the longer crossing times add `19.5 ± 4.0 s`. The mean wait on foot rises by `3.3 ± 1.7 s` and `2.2 ± 2.0 s`.
+- **The bus figure is much higher on the green wave.** Each bus passenger loses `10.1 ± 2.5 s` more when all signals start together and `43.0 ± 2.7 s` on the green wave, where `35.9 ± 2.7 s` comes from the longer cycle. The two totals fall to `-2.1 ± 2.9 s` (no clear change) and `30.8 ± 1.8 s` when one crossing at `S09`, drawn at a slant in the network, is timed for `14.2 m` instead of `32.4 m`. The intervals do not cover how the bus timetable lines up with the cycle.
 
 Read the [method, sources and limits](docs/WALKING_SPEED.md), or open [`web/crossing.html`](web/crossing.html) in a browser to pick a pace and a signal.
 
@@ -151,6 +169,7 @@ At **Parada Metropolitana Paraíso** (Parque Central / Hospital Estadual Mário 
 - **Shifting one pedestrian phase earlier exposes a two-way trade-off.** Keeping `S04`'s exact `46.6 s` walk and `6.0 s` flashing-red clearance, shifting `S04` earlier by `45 s` in `EXP-00` halves northbound East-curb misses (`14.0%` to `7.0%`, `−7.1 ± 0.3 pp`; on-time `20.2%` to `5.9%`) at `+17.3 ± 10.0 s` per northbound car, **but worsens southbound East-curb misses by `+4.0 ± 0.2 pp`** (`+6.0 ± 0.3 pp` if the median light is synced). On `EXP-02`, cutting northbound East-curb misses from `16.7%` to `9.8%` (`29.0%` to `4.9%` on-time) with southbound near-flat (`−0.3 ± 0.2 pp`) requires shifting `S04` `75 s` earlier, which breaks the northbound car green wave (`+105.1 ± 6.5 s` per northbound car, `+18.84 ± 1.17` vehicle-hours).
 
 Read the [method, timing diagram, sources and limits](docs/BUS_STOP_CROSSING.md), or open [`web/bus-stop.html`](web/bus-stop.html) in a browser to test speeds, bus lateness, and signal shifts.
+
 ---
 
 ## Reproduce from scratch
@@ -162,11 +181,12 @@ uv sync
 uv run python scripts/fetch_real_data.py     # Download OSM XML & strict ARTESP GTFS
 uv run python scripts/build_network.py       # Export network, foes, ped routes & GTFS stops
 uv run python -m src.run_experiments         # Run EXP-00..08 across 20 seeds (180 runs)
+uv run python scripts/export_trajectories.py # Export every vehicle of seed 42 for web/lines.html (2 runs)
 uv run python scripts/offset_sensitivity.py       # Compare EXP-02 with 40 random offset plans (200 runs)
 uv run python scripts/plot_offset_sensitivity.py  # Redraw the offset figure
 uv run python scripts/import_sensitivity.py       # Undo the import choices one by one (250 runs)
 uv run python scripts/export_web_data.py     # Refresh web/data.js
-uv run python scripts/walking_speed.py       # Time the crossings for 0.9 m/s (160 runs)
+uv run python scripts/walking_speed.py       # Time the crossings for 0.9 m/s (240 runs)
 uv run python scripts/bus_stop_crossing.py   # Parada Paraiso crossing vs bus timing (160 runs)
 uv run pytest -q && uv run python scripts/verify_experiments.py
 ```

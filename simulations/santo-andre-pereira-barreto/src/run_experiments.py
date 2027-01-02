@@ -42,7 +42,7 @@ from src.demand import (
     PED_OCCUPANCY,
     generate_routes_file,
 )
-from src.signals import PED_WALK_SPEED_MS, build_tls_additional_file
+from src.signals import CYCLE_S, PED_WALK_SPEED_MS, build_tls_additional_file
 
 ROOT = Path(__file__).resolve().parent.parent
 NET_FILE = ROOT / "net" / "pereira_barreto.net.xml"
@@ -59,7 +59,6 @@ QUEUE_POLL_INTERVAL_S = 5
 TSP_DETECT_DIST_M = 160.0
 TSP_DOWNSTREAM_OCC_LIMIT = 0.85
 TSP_MAX_EXTEND_S = 8.0
-TSP_COOLDOWN_S = 150.0  # Matches 150.0s cycle (at most 1 TSP action per cycle)
 
 
 @dataclass(frozen=True)
@@ -76,6 +75,7 @@ class ExperimentSpec:
     demand_scale: float = 1.0
     offsets_s: dict[str, float] | None = None
     ped_walk_speed_ms: float = PED_WALK_SPEED_MS
+    cycle_s: float = CYCLE_S
 
 
 EXPERIMENTS: list[ExperimentSpec] = [
@@ -355,6 +355,7 @@ def run_single(spec: ExperimentSpec, seed: int, topo: dict, gtfs: dict, port: in
         wave_direction=spec.wave_direction,
         offsets_s=spec.offsets_s,
         ped_walk_speed_ms=spec.ped_walk_speed_ms,
+        cycle_s=spec.cycle_s,
     )
 
     sumo_cmd = [
@@ -478,7 +479,7 @@ def run_single(spec: ExperimentSpec, seed: int, topo: dict, gtfs: dict, port: in
 
                     if tid not in anchor_p0_mod or tid in pending_repay:
                         continue
-                    if step - tsp_last_action.get(tid, -999.0) < TSP_COOLDOWN_S:
+                    if step - tsp_last_action.get(tid, -999.0) < spec.cycle_s:  # At most 1 TSP action per cycle
                         continue
 
                     # Detect approaching/waiting transit (IGNORE vehicles parked at stations!)

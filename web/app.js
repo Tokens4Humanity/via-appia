@@ -9,17 +9,20 @@
       tagline: "Can we eliminate traffic jams without building a single new road?",
       map: "Map",
       satellite: "Satellite",
+      brazil: "Brazil",
+      world: "World",
       backList: "All cities & studies",
       backMap: "Back to map",
       openSim: "Open interactive simulation",
       openStudy: "Open interactive study",
+      corridorView: "Corridor replay",
       openFull: "Open full screen ↗",
       sourceGh: "Source on GitHub ↗",
       whoGained: "Who gained & who waited",
       observed: "Observed inputs",
       assumed: "Estimated / limits",
       merged: "Merged",
-      openPr: "Open PR #13",
+      openPr: "Open PR",
       createdBy: "Created by",
       contribute: "Contribute",
       discuss: "Discussion #2",
@@ -37,6 +40,10 @@
       rdLead: "631,306 federal highway crash records joined with DNIT traffic estimates across 5,160 stretches. Only 7 of the 38 worst stretches on BR-116 appear on both lists.",
       rdTab1: "Share of next year's total deaths",
       rdTab2: "Next year's death rate (network = 1.0×)",
+      crHeading: "Can Closing a Road Cut Travel Time? (5,413 Single Closures)",
+      crLead: "Braess's paradox tested across four real city networks and one textbook town. Almost every closure hurts; the single best cut saves 0.21% (~1.7s/trip) and rarely survives demand shifts.",
+      crTab1: "Outcomes across 5 networks",
+      crTab2: "Who loses & ±20% demand fragility",
       fullReplay: "Full simulation ↗",
       legJam: "Jam",
       legSlow: "Slow",
@@ -55,17 +62,20 @@
       tagline: "Dá para acabar com congestionamentos sem construir nenhuma estrada nova?",
       map: "Mapa",
       satellite: "Satélite",
+      brazil: "Brasil",
+      world: "Mundo",
       backList: "Todas as cidades e estudos",
       backMap: "Voltar ao mapa",
       openSim: "Abrir simulação interativa",
       openStudy: "Abrir estudo interativo",
+      corridorView: "Simulação do corredor",
       openFull: "Abrir tela cheia ↗",
       sourceGh: "Código no GitHub ↗",
       whoGained: "Quem ganhou e quem esperou",
       observed: "Dados observados",
       assumed: "Estimativas e limites",
       merged: "Publicado",
-      openPr: "PR #13 aberto",
+      openPr: "PR aberto",
       createdBy: "Criado por",
       contribute: "Contribuir",
       discuss: "Discussão #2",
@@ -83,6 +93,10 @@
       rdLead: "631.306 registros de sinistros da PRF cruzados com estimativas DNIT em 5.160 trechos. Apenas 7 dos 38 piores trechos da BR-116 aparecem nas duas listas.",
       rdTab1: "Participação nas mortes do ano seguinte",
       rdTab2: "Taxa de mortes no ano seguinte (rede = 1,0×)",
+      crHeading: "Fechar uma Rua Reduz o Tempo de Viagem? (5.413 Fechamentos)",
+      crLead: "O paradoxo de Braess testado em quatro redes urbanas reais e uma cidade-modelo. Quase todo fechamento piora o trânsito; o melhor salva só 0,21% (~1,7s/viagem).",
+      crTab1: "Resultados nas 5 redes",
+      crTab2: "Quem perde e fragilidade (±20% demanda)",
       fullReplay: "Simulação completa ↗",
       legJam: "Travado",
       legSlow: "Lento",
@@ -100,10 +114,13 @@
   let query = "";
   let selectedId = params.get("study") || null;
   let workspaceOpen = false;
+  let workspaceSecondary = false;
+  let regionView = "brazil";
   let bhCache = null;
   let bhPattern = "toward_avenue";
   let bhLevel = 1000;
   let rdMetric = "deaths";
+  let crTab = "networks";
 
   const [manifest, streetsData] = await Promise.all([
     fetch("studies.json").then((r) => r.json()),
@@ -118,9 +135,13 @@
   const loc = (obj) => (typeof obj === "string" ? obj : obj[lang] || obj.en);
 
   // Initialize Leaflet map (Esri World Street Map + Esri World Imagery Satellite, zero API-key watermark)
-  const OVERVIEW_BOUNDS = [
+  const OVERVIEW_BRAZIL = [
     [-24.2, -47.2],
     [-14.8, -40.8],
+  ];
+  const OVERVIEW_WORLD = [
+    [-26.0, -56.0],
+    [55.0, 12.0],
   ];
   const map = L.map("map", { zoomControl: false, attributionControl: true });
   L.control.zoom({ position: "bottomright" }).addTo(map);
@@ -136,8 +157,15 @@
   layerStreet.addTo(map);
 
   function fitOverview(animate = false) {
-    const pad = window.innerWidth <= 820 ? [28, 28] : [64, 72];
-    map.fitBounds(OVERVIEW_BOUNDS, { padding: pad, maxZoom: 6, animate });
+    const isMob = window.innerWidth <= 820;
+    const opts = isMob
+      ? { paddingTopLeft: [24, 64], paddingBottomRight: [24, 24], animate }
+      : { padding: [64, 72], animate };
+    if (regionView === "world") {
+      map.fitBounds(OVERVIEW_WORLD, { ...opts, maxZoom: 3 });
+    } else {
+      map.fitBounds(OVERVIEW_BRAZIL, { ...opts, maxZoom: 6 });
+    }
   }
   fitOverview(false);
 
@@ -146,6 +174,8 @@
     "santo-andre-pereira-barreto": { en: "Av. Pereira Barreto (SA)", pt: "Av. Pereira Barreto (SA)" },
     "belo-horizonte-roundabout": { en: "BH Roundabout", pt: "Rotatória BH" },
     "brazil-road-deaths-br116": { en: "BR-116 Road Deaths", pt: "Mortes na BR-116" },
+    "how-few-cars": { en: "How Few Cars? (UK · 11 Metros)", pt: "Quantos Carros? (UK · 11 Regiões)" },
+    "closing-roads": { en: "Closing Roads (5 Networks)", pt: "Fechar Ruas (5 Redes)" },
   };
 
   const markers = new Map();
@@ -154,10 +184,10 @@
 
   function speedColor(kmh, studyId) {
     if (studyId === "santo-andre-pereira-barreto") {
-      // Dense 9-signal urban arterial scale (true SUMO avg: 14.6 unsynced -> 18.0 wave -> 27.7 combined)
-      if (kmh < 15.5) return "#ef4444";
-      if (kmh < 17.5) return "#f97316";
-      if (kmh < 24.0) return "#eab308";
+      // v0.6 two-way ABD arterial scale (EXP-00 ~17.2 km/h -> EXP-01 ~21.9 -> EXP-02 ~28.0 -> EXP-06 ~31.8)
+      if (kmh < 18.2) return "#ef4444";
+      if (kmh < 23.0) return "#f97316";
+      if (kmh < 27.0) return "#eab308";
       return "#10b981";
     }
     if (kmh < 16) return "#ef4444";     // Crimson jam
@@ -257,10 +287,11 @@
 
       // Show pill labels for key stations/roundabout (avoid cluttering all 9 Pereira Barreto signals)
       if (lm.kind !== "signal" || sd.landmarks.length <= 4) {
+        const side = lm.lng < (sd.bounds[0][1] + sd.bounds[1][1]) / 2 ? "west" : "east";
         const lmIcon = L.divIcon({
           className: "",
           iconSize: [0, 0],
-          html: `<div class="va-lm lm-${lm.kind}"><span class="va-lm-dot"></span><span>${esc(lm.name)}</span></div>`,
+          html: `<div class="va-lm lm-${lm.kind} lm-${side}"><span class="va-lm-dot"></span><span>${esc(lm.name)}</span></div>`,
         });
         L.marker([lm.lat, lm.lng], { icon: lmIcon, interactive: false }).addTo(landmarkLayer);
       }
@@ -279,7 +310,10 @@
             )
             .join("")}
         </div>
-        <button class="cd-replay" id="dockReplayBtn">${esc(t("fullReplay"))}</button>
+        <div class="cd-actions">
+          ${study.secondaryViewer ? `<button class="cd-sec" id="dockSecBtn">${esc(loc(study.secondaryViewer.shortLabel))}</button>` : ""}
+          <button class="cd-replay" id="dockReplayBtn">${esc(t("fullReplay"))}</button>
+        </div>
       </div>
       <div class="cd-mid">
         ${sc.kpis[lang]
@@ -309,13 +343,15 @@
         renderStreetOverlay(studyId, false);
       };
     });
-    $("#dockReplayBtn").onclick = () => openWorkspace(study);
+    $("#dockReplayBtn").onclick = () => openWorkspace(study, false);
+    if ($("#dockSecBtn")) $("#dockSecBtn").onclick = () => openWorkspace(study, true);
 
     if (fit && sd.bounds) {
       const isMob = window.innerWidth <= 820;
+      if (isMob) $("#stage").scrollIntoView();
       map.fitBounds(sd.bounds, {
-        paddingTopLeft: isMob ? [18, 52] : [48, 72],
-        paddingBottomRight: isMob ? [18, 155] : [64, 195],
+        paddingTopLeft: isMob ? [18, 64] : [48, 72],
+        paddingBottomRight: isMob ? [46, 26] : [64, 195],
         maxZoom: isBh ? 17 : 15,
         animate: true,
         duration: 0.65,
@@ -329,13 +365,22 @@
     // When zoomed into an active street-level corridor, keep the map uncluttered (hide overview pins)
     if (selectedId && streetsData[selectedId]) return;
     const visible = filteredStudies();
-    const lowZoom = map.getZoom() <= 9;
+    const zoom = map.getZoom();
+    const lowZoom = zoom <= 9;
+    const worldZoom = zoom <= 4;
     for (const s of visible) {
+      // At intercontinental zoom (<=4), avoid stacking 3 Southeast Brazil corridor pills on top of each other
+      if (worldZoom && filterKind !== "study" && (s.id === "santo-andre-pereira-barreto" || s.id === "belo-horizonte-roundabout")) {
+        continue;
+      }
       const active = s.id === selectedId;
       let offsetCls = "";
-      if (lowZoom && s.id === "santo-andre-av-dos-estados") offsetCls = "pin-up";
-      else if (lowZoom && s.id === "santo-andre-pereira-barreto") offsetCls = "pin-down";
-      const pinText = PIN_LABELS[s.id] ? PIN_LABELS[s.id][lang] : loc(s.title);
+      if (lowZoom && !worldZoom && s.id === "santo-andre-av-dos-estados") offsetCls = "pin-up";
+      else if (lowZoom && !worldZoom && s.id === "santo-andre-pereira-barreto") offsetCls = "pin-down";
+      const pinText =
+        worldZoom && filterKind !== "study" && s.id === "santo-andre-av-dos-estados"
+          ? (lang === "pt" ? "Brasil · 3 Corredores (SP & MG)" : "Brazil · 3 Corridors (SP & MG)")
+          : (PIN_LABELS[s.id] ? PIN_LABELS[s.id][lang] : loc(s.title));
       const icon = L.divIcon({
         className: "",
         iconSize: [0, 0],
@@ -346,7 +391,15 @@
         riseOnHover: true,
         zIndexOffset: active ? 500 : (s.id === "santo-andre-av-dos-estados" ? 100 : 0),
       }).addTo(map);
-      m.on("click", () => selectStudy(s.id, true));
+      m.on("click", () => {
+        if (worldZoom && filterKind !== "study" && s.id === "santo-andre-av-dos-estados") {
+          regionView = "brazil";
+          updateChrome();
+          fitOverview(true);
+          return;
+        }
+        selectStudy(s.id, true);
+      });
       markers.set(s.id, m);
     }
   }
@@ -384,6 +437,10 @@
     $("#mapTagline").textContent = t("tagline");
     $("#layerMap").textContent = t("map");
     $("#layerSat").textContent = t("satellite");
+    $("#viewBrazil").textContent = t("brazil");
+    $("#viewWorld").textContent = t("world");
+    $("#viewBrazil").classList.toggle("active", regionView === "brazil");
+    $("#viewWorld").classList.toggle("active", regionView === "world");
     $("#backLabel").textContent = t("backMap");
     $("#wsNewTab").textContent = t("openFull");
     $("#wsGithub").textContent = t("sourceGh");
@@ -407,7 +464,7 @@
     const body = $("#panelBody");
     if (selectedId && byId[selectedId]) {
       const s = byId[selectedId];
-      const isObs = s.kind === "study";
+      const isObs = Boolean(s.isObserved);
       const openLabel = s.kind === "corridor" ? t("openSim") : t("openStudy");
       body.innerHTML = `
         <button class="detail-back" id="backListBtn">← ${esc(t("backList"))}</button>
@@ -420,6 +477,7 @@
         <div class="cal-chip ${isObs ? "observed" : ""}">${esc(loc(s.calibration))}</div>
         <p class="detail-headline">${esc(loc(s.headline))}</p>
         <button class="btn-primary" id="openWsBtn">${esc(openLabel)}</button>
+        ${s.secondaryViewer ? `<button class="btn-secondary" id="openSecBtn">${esc(loc(s.secondaryViewer.label))}</button>` : ""}
         <div class="stat-grid">
           ${s.stats
             .map(
@@ -457,7 +515,8 @@
         renderMarkers();
         fitOverview(true);
       };
-      $("#openWsBtn").onclick = () => openWorkspace(s);
+      $("#openWsBtn").onclick = () => openWorkspace(s, false);
+      if ($("#openSecBtn")) $("#openSecBtn").onclick = () => openWorkspace(s, true);
       return;
     }
 
@@ -490,7 +549,9 @@
     selectedId = id;
     const s = byId[id];
     if (!s) return;
+    regionView = s.lat < 0 ? "brazil" : "world";
     syncUrl();
+    updateChrome();
     renderSidebar();
     renderMarkers();
     if (workspaceOpen) {
@@ -503,18 +564,41 @@
     }
   }
 
-  async function openWorkspace(s) {
+  async function openWorkspace(s, useSecondary = false) {
     workspaceOpen = true;
+    workspaceSecondary = Boolean(useSecondary && s.secondaryViewer);
     $("#stage").classList.add("ws-open");
     $("#workspace").hidden = false;
     $("#mapCompareBar").hidden = true;
-    $("#wsTitle").textContent = loc(s.title);
+    if (window.innerWidth <= 820) $("#stage").scrollIntoView();
+    const activeTitle = workspaceSecondary ? loc(s.secondaryViewer.title) : loc(s.title);
+    $("#wsTitle").textContent = activeTitle;
     $("#wsSub").textContent = `${loc(s.city)} · ${s.author}`;
     $("#wsGithub").href = s.status === "merged" ? `${manifest.repo}/tree/main/${s.repoPath}` : s.prUrl;
 
+    const sw = $("#wsViewerSwitch");
+    if (s.secondaryViewer) {
+      sw.hidden = false;
+      sw.innerHTML = `
+        <button id="wsSwPrimary" class="${!workspaceSecondary ? "active" : ""}">${esc(t("corridorView"))}</button>
+        <button id="wsSwSecondary" class="${workspaceSecondary ? "active" : ""}">${esc(loc(s.secondaryViewer.shortLabel))}</button>
+      `;
+      $("#wsSwPrimary").onclick = () => openWorkspace(s, false);
+      $("#wsSwSecondary").onclick = () => openWorkspace(s, true);
+    } else {
+      sw.hidden = true;
+      sw.innerHTML = "";
+    }
+
     const container = $("#wsContent");
-    if (s.viewerType === "iframe") {
-      const iframeSrc = s.viewerUrl + (s.id === "santo-andre-pereira-barreto" ? `?lang=${lang}` : "");
+    if (workspaceSecondary) {
+      const sec = s.secondaryViewer;
+      const iframeSrc = sec.viewerUrl + (sec.supportsLang ? `?lang=${lang}` : "");
+      $("#wsNewTab").hidden = false;
+      $("#wsNewTab").href = iframeSrc;
+      container.innerHTML = `<iframe class="ws-iframe" src="${iframeSrc}" title="${esc(activeTitle)}"></iframe>`;
+    } else if (s.viewerType === "iframe") {
+      const iframeSrc = s.viewerUrl + (s.supportsLang ? `?lang=${lang}` : "");
       $("#wsNewTab").hidden = false;
       $("#wsNewTab").href = iframeSrc;
       container.innerHTML = `<iframe class="ws-iframe" src="${iframeSrc}" title="${esc(loc(s.title))}"></iframe>`;
@@ -525,11 +609,15 @@
     } else if (s.viewerType === "road_deaths") {
       $("#wsNewTab").hidden = true;
       renderRoadDeaths(container, s);
+    } else if (s.viewerType === "closing_roads") {
+      $("#wsNewTab").hidden = true;
+      renderClosingRoads(container, s);
     }
   }
 
   function closeWorkspace() {
     workspaceOpen = false;
+    workspaceSecondary = false;
     $("#stage").classList.remove("ws-open");
     $("#workspace").hidden = true;
     $("#wsContent").innerHTML = "";
@@ -688,6 +776,94 @@
     $("#rdRates").onclick = () => { rdMetric = "rates"; renderRoadDeaths(container, s); };
   }
 
+  function renderClosingRoads(container, s) {
+    const netRows = [
+      ["Anaheim", "759", "45 (5.9%)", "0.21%", "1.75%"],
+      ["Winnipeg", "2,263", "56 (2.5%)", "0.04%", "3.86%"],
+      ["Barcelona", "1,945", "66 (3.4%)", "0.11%", "2.29%"],
+      ["Chicago Sketch (sample)", "295", "4 (1.4%)", "0.02%", "2.20%"],
+      ["Sioux Falls (textbook)", "76", "0", "none", "3.82%"],
+    ];
+    const fragRows = [
+      ["Anaheim", "8.0%", "21.9%", "+56% longer", "5 of 45"],
+      ["Winnipeg", "12.9%", "23.7%", "+9% longer", "3 of 56"],
+      ["Barcelona", "20.8%", "11.9%", "+12% longer", "1 of 66"],
+    ];
+
+    container.innerHTML = `
+      <div class="native-study">
+        <div class="native-wrap">
+          <div class="native-card">
+            <h2>${esc(t("crHeading"))}</h2>
+            <p class="lead">${esc(t("crLead"))}</p>
+            <div class="svg-frame">
+              <img src="${s.svgUrl}" alt="Comparison of best single road closure vs perfect route coordination across five benchmark networks" />
+            </div>
+            <div class="bh-controls">
+              <div class="seg-toggle">
+                <button id="crNet" class="${crTab === "networks" ? "active" : ""}">${esc(t("crTab1"))}</button>
+                <button id="crFrag" class="${crTab === "fragility" ? "active" : ""}">${esc(t("crTab2"))}</button>
+              </div>
+            </div>
+            ${
+              crTab === "networks"
+                ? `<table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Network</th>
+                        <th class="num">Closures solved</th>
+                        <th class="num">Help</th>
+                        <th class="num">Best saves</th>
+                        <th class="num">Perfect coord.</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${netRows
+                        .map(
+                          (r, i) => `<tr class="${i === 0 ? "hi" : ""}">
+                            <td>${esc(r[0])}</td>
+                            <td class="num">${esc(r[1])}</td>
+                            <td class="num">${esc(r[2])}</td>
+                            <td class="num">${esc(r[3])}</td>
+                            <td class="num">${esc(r[4])}</td>
+                          </tr>`,
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>`
+                : `<table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Best closure in</th>
+                        <th class="num">Trips that lose</th>
+                        <th class="num">Trips that gain</th>
+                        <th class="num">Worst trip</th>
+                        <th class="num">Help at all ±20% loads</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${fragRows
+                        .map(
+                          (r) => `<tr>
+                            <td>${esc(r[0])}</td>
+                            <td class="num bad">${esc(r[1])}</td>
+                            <td class="num good">${esc(r[2])}</td>
+                            <td class="num bad">${esc(r[3])}</td>
+                            <td class="num">${esc(r[4])}</td>
+                          </tr>`,
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>`
+            }
+          </div>
+        </div>
+      </div>`;
+
+    $("#crNet").onclick = () => { crTab = "networks"; renderClosingRoads(container, s); };
+    $("#crFrag").onclick = () => { crTab = "fragility"; renderClosingRoads(container, s); };
+  }
+
   function syncUrl() {
     const u = new URL(location.href);
     u.searchParams.set("lang", lang);
@@ -706,12 +882,43 @@
     renderMarkers();
     fitOverview(true);
   };
-  $("#langEn").onclick = () => { lang = "en"; syncUrl(); updateChrome(); renderSidebar(); renderMarkers(); if (workspaceOpen && selectedId) openWorkspace(byId[selectedId]); else if (selectedId && streetsData[selectedId]) renderStreetOverlay(selectedId, false); };
-  $("#langPt").onclick = () => { lang = "pt"; syncUrl(); updateChrome(); renderSidebar(); renderMarkers(); if (workspaceOpen && selectedId) openWorkspace(byId[selectedId]); else if (selectedId && streetsData[selectedId]) renderStreetOverlay(selectedId, false); };
+  $("#langEn").onclick = () => { lang = "en"; syncUrl(); updateChrome(); renderSidebar(); renderMarkers(); if (workspaceOpen && selectedId) openWorkspace(byId[selectedId], workspaceSecondary); else if (selectedId && streetsData[selectedId]) renderStreetOverlay(selectedId, false); };
+  $("#langPt").onclick = () => { lang = "pt"; syncUrl(); updateChrome(); renderSidebar(); renderMarkers(); if (workspaceOpen && selectedId) openWorkspace(byId[selectedId], workspaceSecondary); else if (selectedId && streetsData[selectedId]) renderStreetOverlay(selectedId, false); };
   $("#searchInput").oninput = (e) => { query = e.target.value; renderSidebar(); renderMarkers(); };
   document.querySelectorAll(".tab").forEach((b) => {
-    b.onclick = () => { filterKind = b.dataset.filter; updateChrome(); renderSidebar(); renderMarkers(); };
+    b.onclick = () => {
+      filterKind = b.dataset.filter;
+      if (!selectedId && !workspaceOpen) {
+        regionView = filterKind === "study" ? "world" : "brazil";
+        fitOverview(true);
+      }
+      updateChrome();
+      renderSidebar();
+      renderMarkers();
+    };
   });
+  $("#viewBrazil").onclick = () => {
+    regionView = "brazil";
+    selectedId = null;
+    closeWorkspace();
+    clearStreetOverlay();
+    syncUrl();
+    updateChrome();
+    renderSidebar();
+    renderMarkers();
+    fitOverview(true);
+  };
+  $("#viewWorld").onclick = () => {
+    regionView = "world";
+    selectedId = null;
+    closeWorkspace();
+    clearStreetOverlay();
+    syncUrl();
+    updateChrome();
+    renderSidebar();
+    renderMarkers();
+    fitOverview(true);
+  };
   $("#layerMap").onclick = () => {
     if (!map.hasLayer(layerStreet)) { map.removeLayer(layerSat); layerStreet.addTo(map); }
     $("#layerMap").classList.add("active");
