@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Missing the bus at the crosswalk · Parada Paraíso, Santo André</title>
+<meta name="description" content="How crosswalk timing at Parada Metropolitana Paraíso on Av. Pereira Barreto makes a shorter walk miss more buses, and what shifting one pedestrian phase earlier costs southbound riders and the avenue." />
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  /* Shared palette and typography tokens follow web/index.html and web/crossing.html. */
+  :root {
+    --bg: #f8f9fb;
+    --paper: #ffffff;
+    --soft: #f1f4f8;
+    --line: #dde3ea;
+    --line-soft: #eaeff4;
+    --ink: #111827;
+    --muted: #4b5563;
+    --teal: #0b7a6e;
+    --teal-bg: #e7f6f4;
+    --teal-dark: #075950;
+    --warn: #b93822;
+    --warn-bg: #fdf0ed;
+    --amber: #7c4a03;
+    --amber-bg: #fef7e7;
+    --slate: #64748b;
+    --sans: Inter, system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  button, input { font-family: inherit; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans);
+    font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--teal-dark); }
+  :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 20px 20px 48px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .brand {
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--teal); text-decoration: none;
+  }
+  .brand:hover { text-decoration: underline; }
+  .lang-switch {
+    display: inline-flex; flex-shrink: 0; background: var(--paper); border: 1px solid var(--line);
+    border-radius: 999px; padding: 2px;
+  }
+  .lang-btn {
+    border: none; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 700;
+    padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+  .lang-btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  h1 { margin: 0 0 8px; font-size: 31px; line-height: 1.14; letter-spacing: -0.03em; text-wrap: balance; }
+  .lead { margin: 0 0 12px; font-size: 15.5px; color: var(--muted); max-width: 68ch; }
+  .honest-note {
+    display: inline-block; background: var(--amber-bg); border: 1px solid #f2d39b; border-radius: 8px;
+    padding: 7px 11px; font-size: 12.5px; color: var(--amber); line-height: 1.4; margin-bottom: 20px;
+  }
+  .sec-title { margin: 28px 0 4px; font-size: 19px; letter-spacing: -0.02em; }
+  .sec-sub { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); max-width: 80ch; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+
+  .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin-bottom: 18px; }
+  .ctl-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; color: var(--ink); }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { padding: 0; width: 100%; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    display: inline-flex; align-items: center; min-height: 34px; padding: 4px 11px; border-radius: 999px;
+    border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+    font-size: 12.5px; font-weight: 600; line-height: 1.25; cursor: pointer;
+  }
+  .pill:hover { background: var(--soft); }
+  .pill[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+  .diagram-head { margin: 0 0 10px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 16px; line-height: 1.35; }
+  .svg-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #timingSvg { display: block; width: 100%; height: auto; }
+  .scroll-hint { display: none; font-size: 11.5px; color: var(--slate); margin: 0 0 6px; }
+  figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  figure { margin: 0; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+  .kpi {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  }
+  .kpi.highlight { background: var(--teal-bg); border-color: #99d8cf; }
+  .kpi.warn { background: var(--warn-bg); border-color: #f0c2b7; }
+  .kpi-label { font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+  .kpi-dist { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
+  .kpi-main { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .paradox-banner {
+    margin: 14px 0 0; padding: 11px 14px; background: var(--soft); border-radius: 10px;
+    font-size: 13.5px; line-height: 1.48;
+  }
+
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  th { text-align: left; font-size: 11.8px; color: var(--muted); font-weight: 600; padding: 8px 8px; vertical-align: bottom; }
+  td, tbody th { padding: 9px 8px; border-top: 1px solid var(--line-soft); font-variant-numeric: tabular-nums; }
+  tr > :first-child { padding-left: 0; }
+  tr > :last-child { padding-right: 0; }
+  .num { text-align: right; white-space: nowrap; }
+  .good { color: var(--teal-dark); font-weight: 700; }
+  .bad { color: var(--warn); font-weight: 700; }
+  .ci { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  .field-card { background: var(--paper); border: 1.5px solid var(--teal); border-radius: 16px; padding: 18px; }
+  .field-card ol { margin: 10px 0 0; padding-left: 20px; }
+  .field-card li { margin-bottom: 8px; font-size: 14px; }
+
+  details.tech-drawer { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-top: 24px; }
+  details.tech-drawer summary {
+    cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--muted); list-style: none;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  details.tech-drawer summary::-webkit-details-marker { display: none; }
+  details.tech-drawer summary::after { content: "+"; font-family: var(--mono); font-size: 18px; color: var(--teal); }
+  details.tech-drawer[open] summary::after { content: "−"; }
+  .tech-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--muted); }
+  .tech-body ul { margin: 0 0 14px; padding-left: 18px; }
+  .tech-body li { margin-bottom: 6px; }
+
+  @media (pointer: coarse) { .pill { min-height: 44px; } }
+  @media (max-width: 720px) {
+    .controls { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .scroll-hint { display: block; }
+    #timingSvg { min-width: 580px; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 14px 14px 36px; }
+    h1 { font-size: 24px; }
+    .card, .field-card { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="brand" id="brand" href="index.html"></a>
+    <div class="lang-switch" role="group" aria-label="Idioma / Language">
+      <button class="lang-btn" id="btnPt" lang="pt-BR">PT-BR</button>
+      <button class="lang-btn" id="btnEn" lang="en">EN</button>
+    </div>
+  </div>
+
+  <main>
+    <h1 id="title"></h1>
+    <p class="lead" id="lead"></p>
+    <div class="honest-note" id="note"></div>
+
+    <section class="card" aria-labelledby="diagramHead">
+      <div class="controls">
+        <fieldset>
+          <legend class="ctl-head" id="planLabel"></legend>
+          <div class="pills" id="planPills"></div>
+        </fieldset>
+        <fieldset>
+          <legend class="ctl-head" id="shiftLabel"></legend>
+          <div class="pills" id="shiftPills"></div>
+        </fieldset>
+        <fieldset>
+          <legend class="ctl-head" id="speedLabel"></legend>
+          <div class="pills" id="speedPills"></div>
+        </fieldset>
+        <fieldset>
+          <legend class="ctl-head" id="lateLabel"></legend>
+          <div class="pills" id="latePills"></div>
+        </fieldset>
+      </div>
+
+      <h2 class="diagram-head" id="diagramHead"></h2>
+      <figure>
+        <div class="scroll-hint" id="svgHint"></div>
+        <div class="svg-wrap"><svg id="timingSvg" role="img" aria-labelledby="diagramHead"></svg></div>
+        <figcaption id="diagramCaption"></figcaption>
+      </figure>
+
+      <div class="kpi-grid" id="kpiGrid" aria-live="polite"></div>
+      <p class="paradox-banner" id="paradoxBanner"></p>
+    </section>
+
+    <h2 class="sec-title" id="tradeTitle"></h2>
+    <p class="sec-sub" id="tradeSub"></p>
+    <div class="scroll-hint" id="tblHint"></div>
+    <div class="card tbl-wrap" id="tradeTable"></div>
+
+    <h2 class="sec-title" id="fieldTitle"></h2>
+    <p class="sec-sub" id="fieldSub"></p>
+    <section class="field-card" id="fieldCard"></section>
+
+    <details class="tech-drawer">
+      <summary id="moreTitle"></summary>
+      <div class="tech-body" id="moreBody"></div>
+    </details>
+  </main>
+</div>
+
+<script src="bus-stop-data.js"></script>
+<script>
+(function () {
+  const DATA = window.BUS_STOP_DATA;
+  const $ = (id) => document.getElementById(id);
+
+  let lang = new URLSearchParams(location.search).get("lang");
+  if (lang !== "pt" && lang !== "en") lang = (navigator.language || "en").toLowerCase().startsWith("pt") ? "pt" : "en";
+
+  let planId = "EXP-02";
+  let shiftS = 0;
+  let speedKey = "1.10";
+  let lateKey = "0";
+
+  function n(val, dec) {
+    const s = (Math.abs(val) + 1e-9).toFixed(dec);
+    return (val < 0 && Number(s) !== 0 ? "−" : "") + (lang === "pt" ? s.replace(".", ",") : s);
+  }
+  function signed(val, dec) {
+    return (val > 0 ? "+" : "") + n(val, dec);
+  }
+  function cellCls(val, ci) {
+    if (val < -ci) return "good";
+    if (val > ci) return "bad";
+    return "";
+  }
+
+  const G = DATA.geometry.routes;
+  const E_M = G.nb_east_curb.total_m;
+  const OPP_M = G.nb_east_opposite.total_m;
+  const OPP_CROW = G.nb_east_opposite.crow_flies_m;
+  const W_M = G.nb_west_curb.total_m;
+  const SB_W_M = G.sb_west_curb.total_m;
+  const SB_E_M = G.sb_east_curb.total_m;
+
+  const COPY = {
+    en: {
+      brand: "Santo André · Av. Pereira Barreto & Corredor ABD",
+      title: "Could a shorter walk to the bus stop make more people miss the bus?",
+      lead: `At Parada Metropolitana Paraíso (Parque Central / Hospital Estadual Mário Covas), a rider standing across the street on the West curb (${W_M.toFixed(1)} m) is ${(OPP_M - W_M).toFixed(1)} m closer in legal walking distance than a rider on the East sidewalk opposite the shelter (${OPP_M.toFixed(1)} m) — yet misses more buses and waits longer to board.`,
+      note: "Simulated v0.6 signal plans (20 seeds, 160 SUMO runs), not Santo André's field timings. Real timings await DET e-SIC #12001820269 or an on-street stopwatch check below.",
+      planLabel: "Corridor signal plan",
+      plans: [["EXP-02", "Green wave (EXP-02)"], ["EXP-00", "All start together (EXP-00)"]],
+      shiftLabel: "East crosswalk (S04) timing",
+      shifts: [[0, "Current (0 s)"], [-30, "−30 s earlier"], [-45, "−45 s earlier"], [-75, "−75 s earlier"]],
+      speedLabel: "Walking pace",
+      speeds: [["0.75", "0.75 m/s (60+ avg)"], ["0.90", "0.90 m/s"], ["1.10", "1.10 m/s (study)"], ["1.20", "1.20 m/s (manual)"]],
+      lateLabel: "Bus lateness vs schedule",
+      lates: [["-30", "−30 s early"], ["0", "On time"], ["30", "+30 s late"], ["60", "+60 s late"], ["120", "+120 s late"]],
+      diagramHead: (p, sh, v, lt) => {
+        const pTxt = p === "EXP-02" ? "Green wave" : "All signals start together";
+        const sTxt = sh === 0 ? "current" : `${Math.abs(sh)} s earlier`;
+        const lTxt = lt === "0" ? "on time" : `${Number(lt) > 0 ? "+" : "−"}${Math.abs(Number(lt))} s`;
+        return `One 150 s cycle at Parada Paraíso · ${pTxt} · S04 ${sTxt} · ${v} m/s · bus ${lTxt}`;
+      },
+      caption: "Seconds are measured from S04's unshifted cycle start (t = 0). Dark bars show the share of northbound ABD buses stopped at the platform during each 5 s slice (median dwell 22 s). Red dashed line marks the latest East-curb start to catch the primary wave.",
+      tracks: [
+        ["Northbound ABD bus", "at Parada Paraíso", "42 buses/h · 22 s dwell"],
+        ["East curb (S04)", `${E_M.toFixed(1)} m · 1 crossing`, "Parque Central / Hospital"],
+        ["West curb (S03 + ABD)", `${W_M.toFixed(1)} m · 2 crossings`, "Rua Airó · 90 s busway light"]
+      ],
+      peakBus: (a, d) => `Primary wave ${a}–${d}s`,
+      deadline: (s) => `Wave deadline (${s}s)`,
+      walkLbl: (a, b) => `Walk ${a}–${b}s`,
+      westRed: "S03 red 135 s + separate 90 s busway light (5 s walk)",
+      westRedShort: "S03 red 135 s + 90 s ABD light",
+      svgHint: "Swipe diagram sideways to inspect seconds →",
+      tblHint: "Swipe table sideways to see all columns →",
+      legend: ["Walk green", "Flashing red (6 s)", "Pedestrian red", "NB buses stopped at platform"],
+      kpis: [
+        ["nb_east_curb", "East curb (Parque Central · S04)", `${E_M.toFixed(1)} m · 1 signal (46.6 s walk)`],
+        ["nb_east_opposite", "East sidewalk opposite stop", `${OPP_M.toFixed(1)} m legal walk (${OPP_CROW.toFixed(1)} m crow-flies)`],
+        ["nb_west_curb", "West curb (Rua Airó · S03 + ABD)", `${W_M.toFixed(1)} m · 2 signals (14.9 s + 5 s walk)`]
+      ],
+      missed: (p) => `${n(p, 1)}% missed`,
+      boardSub: (same, any, sw) => `${n(same, 2)} min same line · ${n(any, 2)} min any bus · ${n(sw, 0)} s signal wait`,
+      paradox: (oM, oP, oT, wM, wP, wT, wOnlyP, wOnlyT) => {
+        const s03Cmp = wOnlyP > oP ? "still higher than East opposite" : "lower than East opposite here";
+        const s03Note = `If the median 90 s busway light were synced or yield-controlled (S03 only), West would change to ${n(wOnlyP, 1)}% missed (${n(wOnlyT, 2)} min — ${s03Cmp}).`;
+        if (wP > oP) {
+          return `<b>Closer in meters, farther in minutes:</b> At this pace and lateness, the West curb (${n(wM, 1)} m) is ${n(oM - wM, 1)} m shorter than the East sidewalk opposite the shelter (${n(oM, 1)} m), yet misses <b>${n(wP, 1)}% vs ${n(oP, 1)}%</b> and takes <b>${n(wT, 2)} vs ${n(oT, 2)} min</b> to board the same line. ${s03Note}`;
+        }
+        return `<b>Distance catches up at this edge case:</b> At this pace and lateness, the longer ${n(oM, 1)} m East walk catches up to the West curb signal penalty — West misses <b>${n(wP, 1)}% (${n(wT, 2)} min)</b> vs East opposite <b>${n(oP, 1)}% (${n(oT, 2)} min)</b>, though West still misses more across all paces and latenesses combined. ${s03Note}`;
+      },
+      tradeTitle: "Shifting S04 earlier: northbound gain vs. southbound riders and avenue delay",
+      tradeSub: "All shifts keep S04's exact 46.6 s walk, 6.0 s flashing red, 3.0 s yellow and 3.0 s all-red inside the 150 s cycle. Paired 20-seed differences (seeds 42–61) with 95% Student-t intervals; each cell is colored only when its 95% interval does not cross zero.",
+      tradeCols: ["Plan & S04 shift", "NB East missed", "NB same-line", "SB East missed", "NB car delay", "All veh-hours", "Person-h (mid)", "Ped wait"],
+      ppUnit: "pp",
+      fieldTitle: "Check this at Parada Paraíso with a phone stopwatch (10 minutes)",
+      fieldSub: "Stand on the Parque Central / Hospital Mário Covas sidewalk at the Av. Pereira Barreto zebra crossing (S04). No faces or license plates needed.",
+      fieldSteps: [
+        "<b>Measure the S04 cycle (5 cycles):</b> Start a lap timer when the pedestrian Walk light turns green. Record the total cycle length (green-to-green), steady green Walk duration, and flashing-red duration.",
+        "<b>Log northbound ABD bus arrivals and door dwell relative to Walk-green:</b> Reset the lap each time S04 Walk turns green and note the second each northbound bus (285, 286, 287) opens and closes its doors (door-open to door-close dwell at Paraíso — and, if possible, at the three upstream stations before it, since upstream dwell shifts arrival timing). Compare the gap against your own 41 m walk time (~35–55 s).",
+        "<b>Check the Rua Airó side and the median busway light (5 cycles):</b> Cross to the West curb. Check whether the median busway pedestrian signal switches together with S03/S04 or runs on a separate timer (the SUMO network's default 90 s cycle)."
+      ],
+      moreTitle: "Southbound comparison, busway-signal sensitivity, sources and limits",
+      sbHead: (sh) => `Southbound direction (Parada Paraíso SB, 44 buses/h, S04 ${sh === 0 ? "current" : `${Math.abs(sh)} s earlier`}, average across speeds and lateness):`,
+      sbRows: [
+        [`West curb (${SB_W_M.toFixed(1)} m, S03 only)`, "sb_west_curb"],
+        [`East curb (${SB_E_M.toFixed(1)} m, S04 + 90 s ABD light)`, "sb_east_curb"],
+        [`East curb (${SB_E_M.toFixed(1)} m, S04 only / busway synced)`, "sb_east_curb_s04_only"]
+      ],
+      sbFmt: (pct, mins, anyM, deltaPp) => {
+        const dTxt = deltaPp === null ? "" : ` (${signed(deltaPp, 1)} pp vs 0 s)`;
+        return `${n(pct, 1)}% missed${dTxt} · ${n(mins, 2)} min same line · ${n(anyM, 2)} min any bus`;
+      },
+      limits: (sw0, sw2) => [
+        "Bus schedules (07:00–08:00 weekday ARTESP GTFS) and road layout (OpenStreetMap) are observed. Signal timings, car volumes, pedestrian volumes and bus occupancies are uncalibrated assumptions.",
+        `The published SUMO network leaves the median Corredor ABD crossing (node 6848385285) on SUMO's default 90 s cycle (5.0 s walk + 5.0 s all-red clearance). Sweeping its arbitrary offset across 0–80 s moves NB West misses across ${n(sw2.min_missed_pct, 1)}–${n(sw2.max_missed_pct, 1)}% in EXP-02 (${n(sw0.min_missed_pct, 1)}–${n(sw0.max_missed_pct, 1)}% in EXP-00) — still above East opposite at every offset. We also show the S03-only / S04-only synced sensitivity.`,
+        "In the published v0.6 SUMO network, the northbound Parada Paraíso stop is snapped 31.3 m south (upstream) of node 6848385285 (~50 m upstream of GTFS stop 336 / OSM shelter 6848385286). Walking distances are measured to observed GTFS/OSM shelters; boarding timestamps come from SUMO's v0.6 bus stop.",
+        "A rider boards the earliest trunk bus (same line or any ABD line) departing at or after platform arrival. Walking speed is fixed per trial (0.75–1.20 m/s) and riders never step off during flashing red (CONTRAN Vol. V).",
+        "Assumed bus dwell (16–28 s, median 22 s) shifts when buses arrive inside the 150 s cycle: shorter or longer dwell keeps the West-curb penalty and the two-way trade-off intact, but changes which exact S04 shift (−45 s / −75 s) helps northbound riders.",
+        "Zero collisions, zero teleports, and zero unfinished trips occurred across all 160 committed runs."
+      ]
+    },
+    pt: {
+      brand: "Santo André · Av. Pereira Barreto e Corredor ABD",
+      title: "Uma caminhada mais curta até o ponto pode fazer mais gente perder o ônibus?",
+      lead: `Na Parada Metropolitana Paraíso (Parque Central / Hospital Estadual Mário Covas), quem espera na calçada oeste (${n(W_M, 1)} m) está ${n(OPP_M - W_M, 1)} m mais perto pelo trajeto legal do que quem está na calçada leste em frente ao abrigo (${n(OPP_M, 1)} m) — mas perde mais ônibus e demora mais minutos para embarcar.`,
+      note: "Planos semafóricos simulados v0.6 (20 sementes, 160 execuções no SUMO), não os tempos reais da rua. Os tempos reais dependem do e-SIC nº 12001820269 ao DET ou da conferência com cronômetro abaixo.",
+      planLabel: "Plano semafórico do corredor",
+      plans: [["EXP-02", "Onda verde (EXP-02)"], ["EXP-00", "Todos abrem juntos (EXP-00)"]],
+      shiftLabel: "Antecipação da faixa leste (S04)",
+      shifts: [[0, "Atual (0 s)"], [-30, "30 s antes"], [-45, "45 s antes"], [-75, "75 s antes"]],
+      speedLabel: "Ritmo de caminhada",
+      speeds: [["0.75", "0,75 m/s (média 60+)"], ["0.90", "0,90 m/s"], ["1.10", "1,10 m/s (estudo)"], ["1.20", "1,20 m/s (manual)"]],
+      lateLabel: "Atraso do ônibus em relação ao horário",
+      lates: [["-30", "30 s adiantado"], ["0", "No horário"], ["30", "+30 s atrasado"], ["60", "+60 s atrasado"], ["120", "+120 s atrasado"]],
+      diagramHead: (p, sh, v, lt) => {
+        const pTxt = p === "EXP-02" ? "Onda verde" : "Todos abrem juntos";
+        const sTxt = sh === 0 ? "atual" : `${Math.abs(sh)} s antes`;
+        const lTxt = lt === "0" ? "no horário" : (Number(lt) < 0 ? `${Math.abs(Number(lt))} s adiantado` : `+${lt} s atrasado`);
+        return `Um ciclo de 150 s na Parada Paraíso · ${pTxt} · S04 ${sTxt} · ${v.replace(".", ",")} m/s · ônibus ${lTxt}`;
+      },
+      caption: "Segundos contados a partir do início do ciclo original do S04 (t = 0). As barras escuras mostram a parcela de ônibus sentido Centro parados na plataforma em cada faixa de 5 s (parada mediana de 22 s). A linha tracejada vermelha marca o instante limite para sair da calçada leste e pegar a onda principal.",
+      tracks: [
+        ["Ônibus ABD (Centro)", "na Parada Paraíso", "42 viagens/h · parada 22 s"],
+        ["Calçada leste (S04)", `${n(E_M, 1)} m · 1 travessia`, "Parque Central / Hospital"],
+        ["Calçada oeste (S03 + ABD)", `${n(W_M, 1)} m · 2 travessias`, "Rua Airó · sinal 90 s na canaleta"]
+      ],
+      peakBus: (a, d) => `Onda principal ${a}–${d}s`,
+      deadline: (s) => `Limite da onda (${s}s)`,
+      walkLbl: (a, b) => `Verde ${a}–${b}s`,
+      westRed: "S03 fechado 135 s + sinal separado de 90 s na canaleta (5 s de verde)",
+      westRedShort: "S03 fechado 135 s + sinal 90 s",
+      svgHint: "Arraste o diagrama para o lado para ver os segundos →",
+      tblHint: "Arraste a tabela para o lado para ver todas as colunas →",
+      legend: ["Verde do pedestre", "Vermelho piscante (6 s)", "Vermelho fixo", "Ônibus Centro parados no ponto"],
+      kpis: [
+        ["nb_east_curb", "Calçada leste (Parque Central · S04)", `${n(E_M, 1)} m · 1 semáforo (46,6 s de verde)`],
+        ["nb_east_opposite", "Calçada leste em frente ao ponto", `${n(OPP_M, 1)} m trajeto legal (${n(OPP_CROW, 1)} m em linha reta)`],
+        ["nb_west_curb", "Calçada oeste (Rua Airó · S03 + ABD)", `${n(W_M, 1)} m · 2 semáforos (14,9 s + 5 s de verde)`]
+      ],
+      missed: (p) => `${n(p, 1)}% perdem`,
+      boardSub: (same, any, sw) => `${n(same, 2)} min mesma linha · ${n(any, 2)} min qualquer ABD · ${n(sw, 0)} s de sinal`,
+      paradox: (oM, oP, oT, wM, wP, wT, wOnlyP, wOnlyT) => {
+        const s03Cmp = wOnlyP > oP ? "ainda acima do lado leste em frente ao ponto" : "abaixo do lado leste em frente ao ponto aqui";
+        const s03Note = `Se o sinal de 90 s da canaleta fosse sincronizado (só S03), o lado oeste passaria para ${n(wOnlyP, 1)}% de perdas (${n(wOnlyT, 2)} min — ${s03Cmp}).`;
+        if (wP > oP) {
+          return `<b>Mais perto em metros, mais longe em minutos:</b> Neste ritmo e atraso, a calçada oeste (${n(wM, 1)} m) é ${n(oM - wM, 1)} m mais curta que a calçada leste em frente ao ponto (${n(oM, 1)} m), mas perde <b>${n(wP, 1)}% contra ${n(oP, 1)}%</b> e leva <b>${n(wT, 2)} contra ${n(oT, 2)} min</b> para embarcar na mesma linha. ${s03Note}`;
+        }
+        return `<b>Neste extremo, a distância alcança o atraso do sinal:</b> Neste ritmo e atraso, a caminhada mais longa de ${n(oM, 1)} m pelo lado leste alcança a penalidade semafórica do lado oeste — oeste perde <b>${n(wP, 1)}% (${n(wT, 2)} min)</b> contra leste em frente ao ponto <b>${n(oP, 1)}% (${n(oT, 2)} min)</b>, embora o lado oeste ainda perca mais na média geral. ${s03Note}`;
+      },
+      tradeTitle: "Antecipar o S04: ganho no sentido Centro vs. sentido São Bernardo e atraso na avenida",
+      tradeSub: "Todas as antecipações mantêm exatamente os mesmos 46,6 s de verde do pedestre, 6,0 s de vermelho piscante, 3,0 s de amarelo e 3,0 s de vermelho geral no ciclo de 150 s. Diferenças pareadas em 20 sementes (42–61) com IC 95%; células só ficam coloridas quando o IC 95% não cruza zero.",
+      tradeCols: ["Plano e antecipação", "Perdas Centro", "Espera Centro", "Perdas SBC (leste)", "Atraso carro", "Veíc.-hora", "Pessoa-h (méd)", "Pedestre"],
+      ppUnit: "p.p.",
+      fieldTitle: "Como conferir na Parada Paraíso com cronômetro de celular (10 minutos)",
+      fieldSub: "Fique na calçada do Parque Central / Hospital Mário Covas junto à faixa semaforizada da Av. Pereira Barreto (S04). Não precisa filmar rostos nem placas.",
+      fieldSteps: [
+        "<b>Meça o ciclo do S04 (5 ciclos):</b> Dispare o cronômetro quando abrir o verde do pedestre. Anote o ciclo total (verde até o próximo verde), a duração do verde fixo e do vermelho piscante.",
+        "<b>Marque a chegada e o tempo de parada dos trólebus sentido Centro após abrir o verde:</b> A cada abertura do verde do S04, zere a volta e anote em qual segundo cada ônibus (285, 286, 287) abre e fecha as portas (tempo de porta aberta no Paraíso — e, se possível, nas três paradas anteriores, que deslocam o instante de chegada). Compare com o tempo real da sua caminhada de ~41 m (35–55 s).",
+        "<b>Confira o lado da Rua Airó e a travessia da canaleta (5 ciclos):</b> Atravesse para a calçada oeste e observe se o semáforo de pedestre da canaleta abre junto com o S03/S04 ou num ciclo separado (na rede do SUMO ele roda em 90 s)."
+      ],
+      moreTitle: "Sentido São Bernardo, sensibilidade do sinal da canaleta, fontes e limites",
+      sbHead: (sh) => `Sentido São Bernardo (Parada Paraíso SB, 44 ônibus/h, S04 ${sh === 0 ? "atual" : `${Math.abs(sh)} s antes`}, média entre passos e atrasos):`,
+      sbRows: [
+        [`Calçada oeste (${n(SB_W_M, 1)} m, só S03)`, "sb_west_curb"],
+        [`Calçada leste (${n(SB_E_M, 1)} m, S04 + sinal 90 s na canaleta)`, "sb_east_curb"],
+        [`Calçada leste (${n(SB_E_M, 1)} m, só S04 / canaleta sincronizada)`, "sb_east_curb_s04_only"]
+      ],
+      sbFmt: (pct, mins, anyM, deltaPp) => {
+        const dTxt = deltaPp === null ? "" : ` (${signed(deltaPp, 1)} p.p. vs 0 s)`;
+        return `${n(pct, 1)}% perdem${dTxt} · ${n(mins, 2)} min mesma linha · ${n(anyM, 2)} min qualquer ABD`;
+      },
+      limits: (sw0, sw2) => [
+        "Os horários de ônibus (GTFS ARTESP de dia útil, 07h–08h) e a geometria viária (OpenStreetMap) são observados. Tempos de semáforo, volumes de carros/pedestres e lotação dos ônibus são suposições não calibradas.",
+        `A rede SUMO publicada deixa a travessia central da canaleta (nó 6848385285) no ciclo padrão de 90 s (5,0 s de verde + 5,0 s de vermelho geral). Variar sua defasagem arbitrária de 0 a 80 s move as perdas do lado oeste entre ${n(sw2.min_missed_pct, 1)}% e ${n(sw2.max_missed_pct, 1)}% na EXP-02 (${n(sw0.min_missed_pct, 1)}–${n(sw0.max_missed_pct, 1)}% na EXP-00) — ainda acima do lado leste em frente ao ponto em todas as defasagens.`,
+        "Na rede v0.6 publicada do SUMO, o ponto sentido Centro fica posicionado 31,3 m ao sul (antes) do nó 6848385285 (~50 m antes do ponto GTFS 336 / abrigo OSM 6848385286). As distâncias a pé seguem os abrigos observados; os horários de parada vêm do ponto v0.6 no SUMO.",
+        "O passageiro embarca no primeiro ônibus elegível (mesma linha ou qualquer ABD) que parte no instante ou após chegar à plataforma. A velocidade é fixa por cenário (0,75–1,20 m/s) e o pedestre não inicia travessia no vermelho piscante (CONTRAN Vol. V).",
+        "O tempo de parada assumido (16–28 s, mediana 22 s) desloca o instante de chegada dos ônibus no ciclo de 150 s: paradas mais curtas ou mais longas mantêm a penalidade do lado oeste e o dilema sem almoço grátis, mas mudam qual avanço exato do S04 (−45 s / −75 s) ajuda o sentido Centro.",
+        "Houve zero colisões, zero teleportes e zero viagens inacabadas nas 160 simulações."
+      ]
+    }
+  };
+
+  function drawSvg(T) {
+    const W = 860, H = 336, L = 178, R = 838, span = R - L, C = DATA.cycle_s;
+    const plan = DATA.plans[planId];
+    const prof = plan.bus_phase_profile.NB;
+    const s04 = DATA.geometry.signals.S04;
+    const s03 = DATA.geometry.signals.S03;
+    const eLen = E_M;
+    const late = Number(lateKey);
+    const pace = Number(speedKey);
+
+    const tx = (s) => L + ((((s % C) + C) % C) / C) * span;
+    const band = (y, h, start, dur, fill) => {
+      const s0 = ((start % C) + C) % C;
+      if (s0 + dur <= C) return `<rect x="${(L + s0 / C * span).toFixed(1)}" y="${y}" width="${(dur / C * span).toFixed(1)}" height="${h}" rx="3" fill="${fill}"/>`;
+      const p1 = C - s0, p2 = dur - p1;
+      return `<rect x="${(L + s0 / C * span).toFixed(1)}" y="${y}" width="${(p1 / C * span).toFixed(1)}" height="${h}" rx="3" fill="${fill}"/>` +
+             `<rect x="${L}" y="${y}" width="${(p2 / C * span).toFixed(1)}" height="${h}" rx="3" fill="${fill}"/>`;
+    };
+
+    let out = "";
+    for (let s = 0; s <= 150; s += 15) {
+      const xg = (L + (s / C) * span).toFixed(1);
+      out += `<line x1="${xg}" x2="${xg}" y1="24" y2="292" stroke="#e5e7eb"${s % 30 ? ' stroke-dasharray="3 3"' : ""}/>`;
+      out += `<text x="${xg}" y="16" font-size="11" fill="#6b7280" text-anchor="middle">${s}s</text>`;
+    }
+
+    // Track 1: Exact 5 s stopped-bus share + circular primary wave (22 s median dwell, never wrapped shorter)
+    const y1 = 36;
+    out += `<text x="6" y="${y1 + 16}" font-size="12.5" font-weight="700" fill="#111827">${T.tracks[0][0]}</text>`;
+    out += `<text x="6" y="${y1 + 32}" font-size="11" fill="#4b5563">${T.tracks[0][1]}</text>`;
+    out += `<text x="6" y="${y1 + 46}" font-size="10.5" fill="#6b7280">${T.tracks[0][2]}</text>`;
+    const stopped = prof.stopped_pct_5s;
+    const maxS = Math.max(...stopped, 1);
+    const binShift5 = Math.round(late / 5);
+    stopped.forEach((pct, i) => {
+      const bi = ((i + binShift5) % 30 + 30) % 30;
+      const bh = (pct / maxS) * 32;
+      if (bh > 0.5) {
+        const bx = L + (bi * 5 / C) * span + 0.7;
+        out += `<rect x="${bx.toFixed(1)}" y="${(y1 + 47 - bh).toFixed(1)}" width="${(5 / C * span - 1.4).toFixed(1)}" height="${bh.toFixed(1)}" rx="1.5" fill="#1e293b" opacity="0.82"/>`;
+      }
+    });
+    const arrM = ((prof.peak_arr_rel_s04 + late) % C + C) % C;
+    const dwellM = prof.median_dwell_s;
+    const depM = ((arrM + dwellM) % C + C) % C;
+    const peakMidX = Math.max(L + 78, Math.min(R - 78, tx(arrM + dwellM / 2)));
+    out += `<text x="${peakMidX.toFixed(1)}" y="${y1 + 64}" font-size="10.5" font-weight="700" fill="#111827" text-anchor="middle">${T.peakBus(Math.round(arrM), Math.round(depM))}</text>`;
+
+    // Latest East curb departure for chosen pace to reach doors of primary wave
+    const dl = ((depM - eLen / pace) % C + C) % C;
+    const xdl = tx(dl).toFixed(1);
+    out += `<line x1="${xdl}" x2="${xdl}" y1="${y1 + 18}" y2="292" stroke="#b93822" stroke-width="1.8" stroke-dasharray="5 3"/>`;
+    out += `<text x="${Number(xdl) > L + 125 ? Number(xdl) - 5 : Number(xdl) + 5}" y="${y1 + 10}" font-size="11" font-weight="700" fill="#b93822" text-anchor="${Number(xdl) > L + 125 ? "end" : "start"}">${T.deadline(Math.round(dl))}</text>`;
+
+    // Track 2: East curb S04 at selected shift
+    const y2 = 132;
+    const ws = ((s04.walk_start_s + shiftS) % C + C) % C;
+    const we = ((ws + s04.walk_s) % C + C) % C;
+    out += `<text x="6" y="${y2 + 16}" font-size="12.5" font-weight="700" fill="#111827">${T.tracks[1][0]}</text>`;
+    out += `<text x="6" y="${y2 + 32}" font-size="11" fill="#4b5563">${T.tracks[1][1]}</text>`;
+    out += `<text x="6" y="${y2 + 46}" font-size="10.5" fill="#6b7280">${T.tracks[1][2]}</text>`;
+    out += `<rect x="${L}" y="${y2 + 8}" width="${span}" height="32" rx="4" fill="#fde8e4"/>`;
+    out += band(y2 + 8, 32, ws, s04.walk_s, "#0b7a6e");
+    out += band(y2 + 8, 32, ws + s04.walk_s, s04.clearance_s, "#f59e0b");
+    out += `<text x="${tx(ws + s04.walk_s / 2).toFixed(1)}" y="${y2 + 28}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">${T.walkLbl(Math.round(ws), Math.round(we))}</text>`;
+
+    // Track 3: West curb S03 + 90 s busway signal
+    const y3 = 214;
+    const s03Start = ((s03.walk_start_s + plan.s03_offset_s - plan.s04_base_offset_s) % C + C) % C;
+    out += `<text x="6" y="${y3 + 16}" font-size="12.5" font-weight="700" fill="#111827">${T.tracks[2][0]}</text>`;
+    out += `<text x="6" y="${y3 + 32}" font-size="11" fill="#4b5563">${T.tracks[2][1]}</text>`;
+    out += `<text x="6" y="${y3 + 46}" font-size="10.5" fill="#6b7280">${T.tracks[2][2]}</text>`;
+    out += `<rect x="${L}" y="${y3 + 8}" width="${span}" height="32" rx="4" fill="#fde8e4"/>`;
+    out += band(y3 + 8, 32, s03Start, s03.walk_s, "#0b7a6e");
+    out += band(y3 + 8, 32, s03Start + s03.walk_s, s03.clearance_s, "#f59e0b");
+    out += `<text x="${tx(s03Start + s03.walk_s / 2).toFixed(1)}" y="${y3 + 28}" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">15s</text>`;
+    const redLabelX = tx(s03Start / 2);
+    const redLabelTxt = s03Start >= 95 ? T.westRed : T.westRedShort;
+    out += `<text x="${redLabelX.toFixed(1)}" y="${y3 + 28}" font-size="11" font-weight="600" fill="#8f2817" text-anchor="middle">${redLabelTxt}</text>`;
+
+    // Legend
+    const ly = 320;
+    [[L, "#0b7a6e", T.legend[0]], [L + 145, "#f59e0b", T.legend[1]], [L + 305, "#fde8e4", T.legend[2]], [L + 440, "#1e293b", T.legend[3]]].forEach(([lx, col, lbl]) => {
+      out += `<rect x="${lx}" y="${ly - 10}" width="13" height="12" rx="2" fill="${col}" stroke="#d1d5db"/>`;
+      out += `<text x="${lx + 18}" y="${ly}" font-size="11" fill="#374151">${lbl}</text>`;
+    });
+
+    const svg = $("timingSvg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = out;
+  }
+
+  function metricFor(routeObj) {
+    return routeObj.by_speed_lateness[speedKey][lateKey];
+  }
+
+  function renderPills(containerId, items, activeVal, onSelect) {
+    $(containerId).innerHTML = items.map(([val, label]) =>
+      `<button type="button" class="pill" data-val="${val}" aria-pressed="${String(String(val) === String(activeVal))}">${label}</button>`
+    ).join("");
+    $(containerId).onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      onSelect(b.dataset.val);
+      render();
+    };
+  }
+
+  function renderTradeTable(T) {
+    const rows = [];
+    for (const pid of ["EXP-00", "EXP-02"]) {
+      const pName = pid === "EXP-02" ? (lang === "pt" ? "Onda verde" : "Green wave") : (lang === "pt" ? "Todos juntos" : "All together");
+      for (const sh of [-30, -45, -75]) {
+        const se = DATA.plans[pid].shifts[String(sh)];
+        const pbNb = se.paired_boarding_vs_current.nb_east_curb;
+        const pbSb = se.paired_boarding_vs_current.sb_east_curb;
+        const rc = se.road_cost_vs_current;
+        const nbMCls = cellCls(pbNb.delta_missed_pp, pbNb.delta_missed_pp_ci95);
+        const nbSCls = cellCls(pbNb.delta_s_same, pbNb.delta_s_same_ci95);
+        const sbMCls = cellCls(pbSb.delta_missed_pp, pbSb.delta_missed_pp_ci95);
+        const carCls = cellCls(rc.car_nb_delay_s.change, rc.car_nb_delay_s.ci95);
+        const vhCls = cellCls(rc.veh_hours_total.change, rc.veh_hours_total.ci95);
+        const phCls = cellCls(rc.person_hours_mid.change, rc.person_hours_mid.ci95);
+        const pedCls = cellCls(rc.ped_mean_wait_s.change, rc.ped_mean_wait_s.ci95);
+        rows.push(`<tr>
+          <th scope="row">${pName} · −${Math.abs(sh)} s</th>
+          <td class="num ${nbMCls}">${signed(pbNb.delta_missed_pp, 1)} ${T.ppUnit}<span class="ci">± ${n(pbNb.delta_missed_pp_ci95, 1)}</span></td>
+          <td class="num ${nbSCls}">${signed(pbNb.delta_s_same, 0)} s<span class="ci">± ${n(pbNb.delta_s_same_ci95, 1)} s</span></td>
+          <td class="num ${sbMCls}">${signed(pbSb.delta_missed_pp, 1)} ${T.ppUnit}<span class="ci">± ${n(pbSb.delta_missed_pp_ci95, 1)}</span></td>
+          <td class="num ${carCls}">${signed(rc.car_nb_delay_s.change, 1)} s<span class="ci">± ${n(rc.car_nb_delay_s.ci95, 1)} s</span></td>
+          <td class="num ${vhCls}">${signed(rc.veh_hours_total.change, 1)} h<span class="ci">± ${n(rc.veh_hours_total.ci95, 1)} h</span></td>
+          <td class="num ${phCls}">${signed(rc.person_hours_mid.change, 1)} h<span class="ci">± ${n(rc.person_hours_mid.ci95, 1)} h</span></td>
+          <td class="num ${pedCls}">${signed(rc.ped_mean_wait_s.change, 1)} s<span class="ci">± ${n(rc.ped_mean_wait_s.ci95, 1)} s</span></td>
+        </tr>`);
+      }
+    }
+    $("tradeTable").innerHTML = `<table>
+      <thead><tr>${T.tradeCols.map((c, i) => `<th scope="col" class="${i ? "num" : ""}">${c}</th>`).join("")}</tr></thead>
+      <tbody>${rows.join("")}</tbody>
+    </table>`;
+  }
+
+  function render() {
+    const T = COPY[lang];
+    document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+    document.title = `${T.title} · Santo André`;
+    $("btnPt").setAttribute("aria-pressed", String(lang === "pt"));
+    $("btnEn").setAttribute("aria-pressed", String(lang === "en"));
+    $("brand").textContent = T.brand;
+    $("brand").href = `index.html?lang=${lang}`;
+    $("title").textContent = T.title;
+    $("lead").textContent = T.lead;
+    $("note").textContent = T.note;
+    $("planLabel").textContent = T.planLabel;
+    $("shiftLabel").textContent = T.shiftLabel;
+    $("speedLabel").textContent = T.speedLabel;
+    $("lateLabel").textContent = T.lateLabel;
+
+    renderPills("planPills", T.plans, planId, (v) => { planId = v; });
+    renderPills("shiftPills", T.shifts, shiftS, (v) => { shiftS = Number(v); });
+    renderPills("speedPills", T.speeds, speedKey, (v) => { speedKey = v; });
+    renderPills("latePills", T.lates, lateKey, (v) => { lateKey = v; });
+
+    $("diagramHead").textContent = T.diagramHead(planId, shiftS, speedKey, lateKey);
+    $("diagramCaption").textContent = T.caption;
+    $("svgHint").textContent = T.svgHint;
+    $("tblHint").textContent = T.tblHint;
+    drawSvg(T);
+
+    const shiftObj = DATA.plans[planId].shifts[String(shiftS)];
+    const routes = shiftObj.routes;
+    $("kpiGrid").innerHTML = T.kpis.map(([rkey, lbl, dist], idx) => {
+      const m = metricFor(routes[rkey]);
+      const cls = idx === 0 ? "kpi highlight" : (idx === 2 ? "kpi warn" : "kpi");
+      return `<div class="${cls}">
+        <div class="kpi-label">${lbl}</div>
+        <div class="kpi-dist">${dist}</div>
+        <div class="kpi-main">${T.missed(m.missed_pct)}</div>
+        <div class="kpi-sub">${T.boardSub(m.mean_min_same, m.mean_min_any, m.mean_sig_wait_s)}</div>
+      </div>`;
+    }).join("");
+
+    const mOpp = metricFor(routes.nb_east_opposite);
+    const mWest = metricFor(routes.nb_west_curb);
+    const mWestOnly = metricFor(routes.nb_west_curb_s03_only);
+    $("paradoxBanner").innerHTML = T.paradox(OPP_M, mOpp.missed_pct, mOpp.mean_min_same, W_M, mWest.missed_pct, mWest.mean_min_same, mWestOnly.missed_pct, mWestOnly.mean_min_same);
+
+    $("tradeTitle").textContent = T.tradeTitle;
+    $("tradeSub").textContent = T.tradeSub;
+    renderTradeTable(T);
+
+    $("fieldTitle").textContent = T.fieldTitle;
+    $("fieldSub").textContent = T.fieldSub;
+    $("fieldCard").innerHTML = `<ol>${T.fieldSteps.map((s) => `<li>${s}</li>`).join("")}</ol>`;
+
+    $("moreTitle").textContent = T.moreTitle;
+    const pbMap = shiftObj.paired_boarding_vs_current || {};
+    const sbList = `<ul>${T.sbRows.map(([lbl, key]) => {
+      const ov = routes[key].overall;
+      const dPp = pbMap[key] ? pbMap[key].delta_missed_pp : null;
+      return `<li><b>${lbl}:</b> ${T.sbFmt(ov.missed_pct, ov.mean_min_same, ov.mean_min_any, dPp)}</li>`;
+    }).join("")}</ul>`;
+    const sw0 = DATA.plans["EXP-00"].busway_offset_sweep_nb_west;
+    const sw2 = DATA.plans["EXP-02"].busway_offset_sweep_nb_west;
+    $("moreBody").innerHTML = `<p><b>${T.sbHead(shiftS)}</b></p>${sbList}<ul>${T.limits(sw0, sw2).map((l) => `<li>${l}</li>`).join("")}</ul>`;
+  }
+
+  $("btnPt").onclick = () => { lang = "pt"; render(); };
+  $("btnEn").onclick = () => { lang = "en"; render(); };
+  render();
+})();
+</script>
+</body>
+</html>

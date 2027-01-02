@@ -161,6 +161,17 @@ Read the [method, sources and limits](docs/WALKING_SPEED.md), or open [`web/cros
 
 ---
 
+## Could a shorter walk to the bus stop make more people miss the bus?
+
+At **Parada Metropolitana Paraíso** (Parque Central / Hospital Estadual Mário Covas and Rua Airó), we matched all `42` northbound and `44` southbound weekday `07:00–08:00` Corredor ABD departures against the legal walking routes from both sides of Av. Pereira Barreto across four walking speeds (`0.75` to `1.20 m/s`), fifteen arrival times spanning one full `150 s` cycle, and five bus-lateness offsets (`−30` to `+120 s`), over 20 seeds (`160` SUMO runs, `0` collisions, `0` teleports).
+
+- **Yes: across the street is shorter in meters and slower in minutes.** On the green wave (`EXP-02`), the West curb at Rua Airó (`45.7 m` legal walk, crossing `S03` plus the uncoordinated `90 s` median busway signal `6848385285`) misses **`43.9%`** of northbound buses (`5.37 min` same line, `3.19 min` any ABD bus), compared with **`30.6%`** (`4.47 min` same line, `2.53 min` any ABD bus) from the East sidewalk directly opposite the shelter (`74.2 m` legal walk via `S04`, `28.5 m` longer). Sweeping `6848385285`'s arbitrary offset across `0–80 s` keeps West worse at every offset (`36.2–44.6%` in `EXP-02`, `41.7–51.3%` in `EXP-00`). In `EXP-02`, this West-curb penalty holds while `6848385285` stays on SUMO's default `90 s` cycle (`5 s` walk); if synced (`S03` only), West still misses more in `EXP-00` (`30.4%` vs `23.4%`) but drops below East opposite in `EXP-02` (`22.9%` vs `30.6%`).
+- **Shifting one pedestrian phase earlier exposes a two-way trade-off.** Keeping `S04`'s exact `46.6 s` walk and `6.0 s` flashing-red clearance, shifting `S04` earlier by `45 s` in `EXP-00` halves northbound East-curb misses (`14.0%` to `7.0%`, `−7.1 ± 0.3 pp`; on-time `20.2%` to `5.9%`) at `+17.3 ± 10.0 s` per northbound car, **but worsens southbound East-curb misses by `+4.0 ± 0.2 pp`** (`+6.0 ± 0.3 pp` if the median light is synced). On `EXP-02`, cutting northbound East-curb misses from `16.7%` to `9.8%` (`29.0%` to `4.9%` on-time) with southbound near-flat (`−0.3 ± 0.2 pp`) requires shifting `S04` `75 s` earlier, which breaks the northbound car green wave (`+105.1 ± 6.5 s` per northbound car, `+18.84 ± 1.17` vehicle-hours). These exact shift sizes (`−45 s`, `−75 s`) were tested at the model's assumed `16–28 s` bus dwell (`22 s` median) and move with real bus dwell at Paraíso and the three upstream stations (independent short/long dwell checks keep both the shorter-walk penalty and the two-way trade-off, while flipping `EXP-00 −45 s` at long dwell and `EXP-02 −75 s` at short dwell).
+
+Read the [method, timing diagram, sources and limits](docs/BUS_STOP_CROSSING.md), or open [`web/bus-stop.html`](web/bus-stop.html) in a browser to test speeds, bus lateness, and signal shifts.
+
+---
+
 ## Reproduce from scratch
 
 Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/) (`eclipse-sumo` installs as a PyPI wheel, no `sudo`):
@@ -176,6 +187,7 @@ uv run python scripts/plot_offset_sensitivity.py  # Redraw the offset figure
 uv run python scripts/import_sensitivity.py       # Undo the import choices one by one (250 runs)
 uv run python scripts/export_web_data.py     # Refresh web/data.js
 uv run python scripts/walking_speed.py       # Time the crossings for 0.9 m/s (240 runs)
+uv run python scripts/bus_stop_crossing.py   # Parada Paraiso crossing vs bus timing (160 runs)
 uv run pytest -q && uv run python scripts/verify_experiments.py
 ```
 

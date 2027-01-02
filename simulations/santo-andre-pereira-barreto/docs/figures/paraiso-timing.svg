@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 646" width="960" height="646" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="150-second signal and bus timing diagram at Parada Metropolitana Paraiso">
+<rect width="960" height="646" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-size="19" fill="#111827" text-anchor="start" font-weight="700">Parada Metropolitana Paraíso: one 150 s cycle (northbound green wave)</text>
+<text x="24.0" y="54.0" font-size="11.8" fill="#4b5563" text-anchor="start" font-weight="400">Seconds from S04 green-wave start (t = 0). Dashed line: 1.1 m/s walk (38 s). Row stats: 4-speed × 5-lateness averages.</text>
+<line x1="228.0" x2="228.0" y1="86" y2="442" stroke="#e5e7eb"/>
+<text x="228.0" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">0s</text>
+<line x1="298.4" x2="298.4" y1="86" y2="442" stroke="#e5e7eb" stroke-dasharray="3 3"/>
+<text x="298.4" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">15s</text>
+<line x1="368.8" x2="368.8" y1="86" y2="442" stroke="#e5e7eb"/>
+<text x="368.8" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">30s</text>
+<line x1="439.2" x2="439.2" y1="86" y2="442" stroke="#e5e7eb" stroke-dasharray="3 3"/>
+<text x="439.2" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">45s</text>
+<line x1="509.6" x2="509.6" y1="86" y2="442" stroke="#e5e7eb"/>
+<text x="509.6" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">60s</text>
+<line x1="580.0" x2="580.0" y1="86" y2="442" stroke="#e5e7eb" stroke-dasharray="3 3"/>
+<text x="580.0" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">75s</text>
+<line x1="650.4" x2="650.4" y1="86" y2="442" stroke="#e5e7eb"/>
+<text x="650.4" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">90s</text>
+<line x1="720.8" x2="720.8" y1="86" y2="442" stroke="#e5e7eb" stroke-dasharray="3 3"/>
+<text x="720.8" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">105s</text>
+<line x1="791.2" x2="791.2" y1="86" y2="442" stroke="#e5e7eb"/>
+<text x="791.2" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">120s</text>
+<line x1="861.6" x2="861.6" y1="86" y2="442" stroke="#e5e7eb" stroke-dasharray="3 3"/>
+<text x="861.6" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">135s</text>
+<line x1="932.0" x2="932.0" y1="86" y2="442" stroke="#e5e7eb"/>
+<text x="932.0" y="78.0" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="400">150s</text>
+<text x="24.0" y="118.0" font-size="13" fill="#111827" text-anchor="start" font-weight="700">Northbound ABD bus</text>
+<text x="24.0" y="134.0" font-size="11.5" fill="#4b5563" text-anchor="start" font-weight="400">median dwell 22 s</text>
+<text x="24.0" y="148.0" font-size="11" fill="#6b7280" text-anchor="start" font-weight="400">20 seeds · 42 buses/h</text>
+<rect x="416.5" y="142.8" width="22.0" height="1.2" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="439.9" y="131.7" width="22.0" height="12.3" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="463.4" y="117.3" width="22.0" height="26.7" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="486.9" y="110.0" width="22.0" height="34.0" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="510.4" y="110.6" width="22.0" height="33.4" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="533.8" y="116.3" width="22.0" height="27.7" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="557.3" y="126.5" width="22.0" height="17.5" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="580.8" y="133.9" width="22.0" height="10.1" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="604.2" y="133.7" width="22.0" height="10.3" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="627.7" y="125.5" width="22.0" height="18.5" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="651.1" y="117.8" width="22.0" height="26.2" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="674.6" y="118.5" width="22.0" height="25.5" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="698.1" y="122.3" width="22.0" height="21.7" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="721.5" y="129.3" width="22.0" height="14.7" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="745.0" y="136.4" width="22.0" height="7.6" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="768.5" y="141.1" width="22.0" height="2.9" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="792.0" y="139.9" width="22.0" height="4.1" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="815.4" y="139.1" width="22.0" height="4.9" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="838.9" y="139.3" width="22.0" height="4.7" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="862.4" y="139.9" width="22.0" height="4.1" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="885.8" y="141.6" width="22.0" height="2.4" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<rect x="909.3" y="143.1" width="22.0" height="0.9" fill="#1e293b" opacity="0.82" rx="1.5"/>
+<text x="500.2" y="160.0" font-size="10.5" fill="#111827" text-anchor="middle" font-weight="700">Wave 1 (52% arrive 40–60s)</text>
+<text x="683.3" y="160.0" font-size="10.5" fill="#111827" text-anchor="middle" font-weight="700">Wave 2 (40% arrive 70–100s)</text>
+<line x1="389.2" x2="389.2" y1="122" y2="442" stroke="#b93822" stroke-width="1.8" stroke-dasharray="5 3"/>
+<text x="383.2" y="116.0" font-size="10.8" fill="#b93822" text-anchor="end" font-weight="700">Wave 1 East deadline (34s)</text>
+<text x="24.0" y="212.0" font-size="13" fill="#111827" text-anchor="start" font-weight="700">East curb (S04 now)</text>
+<text x="24.0" y="228.0" font-size="11.5" fill="#4b5563" text-anchor="start" font-weight="400">41.3 m · 1 crossing</text>
+<text x="24.0" y="242.0" font-size="11" fill="#b93822" text-anchor="start" font-weight="600">16.7% missed · 3.48 min</text>
+<rect x="228" y="202" width="704" height="28" rx="4" fill="#fde8e4"/>
+<rect x="657.0" y="202.0" width="218.7" height="28.0" rx="3" fill="#0b7a6e" stroke="none"/>
+<rect x="875.7" y="202.0" width="28.2" height="28.0" rx="3" fill="#f59e0b" stroke="none"/>
+<text x="441.5" y="220.0" font-size="11" fill="#8f2817" text-anchor="middle" font-weight="600">Red wall (0–91s): traps walkers before &amp; during both bus waves</text>
+<text x="766.3" y="220.0" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">Walk 91–138s</text>
+<text x="232.0" y="244.0" font-size="10.8" fill="#4b5563" text-anchor="start" font-weight="400">Walk opens at 91.4s: Wave 1 already left, and Wave 2 leaves before a 38s walk finishes (129s).</text>
+<text x="24.0" y="298.0" font-size="13" fill="#0b7a6e" text-anchor="start" font-weight="700">East curb (S04 −75 s)</text>
+<text x="24.0" y="314.0" font-size="11.5" fill="#4b5563" text-anchor="start" font-weight="400">46.6 s walk + 6 s clear</text>
+<text x="24.0" y="328.0" font-size="11" fill="#0b7a6e" text-anchor="start" font-weight="600">9.8% missed · 3.06 min</text>
+<rect x="228" y="288" width="704" height="28" rx="4" fill="#fde8e4"/>
+<rect x="305.0" y="288.0" width="218.7" height="28.0" rx="3" fill="#0b7a6e" stroke="none"/>
+<rect x="523.7" y="288.0" width="28.2" height="28.0" rx="3" fill="#f59e0b" stroke="none"/>
+<text x="414.3" y="306.0" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">Walk 16–63s (before waves)</text>
+<text x="232.0" y="330.0" font-size="10.6" fill="#4b5563" text-anchor="start" font-weight="400">4-speed on-time misses fall 29.0% to 4.9%, but green wave adds +105 s/car (EXP-00 −45 s: +17 s, SB +4.0 pp).</text>
+<text x="24.0" y="384.0" font-size="13" fill="#111827" text-anchor="start" font-weight="700">West curb (S03 + ABD)</text>
+<text x="24.0" y="400.0" font-size="11.5" fill="#4b5563" text-anchor="start" font-weight="400">45.7 m · 2 crossings</text>
+<text x="24.0" y="414.0" font-size="11" fill="#b93822" text-anchor="start" font-weight="600">43.9% missed · 5.37 min</text>
+<rect x="228" y="374" width="704" height="28" rx="4" fill="#fde8e4"/>
+<rect x="816.1" y="374.0" width="69.9" height="28.0" rx="3" fill="#0b7a6e" stroke="none"/>
+<rect x="886.0" y="374.0" width="28.2" height="28.0" rx="3" fill="#f59e0b" stroke="none"/>
+<text x="851.0" y="392.0" font-size="10.5" fill="#ffffff" text-anchor="middle" font-weight="700">15s</text>
+<text x="516.6" y="392.0" font-size="11" fill="#8f2817" text-anchor="middle" font-weight="600">S03 red 135 s/cycle + uncoordinated 90 s busway light (5 s walk)</text>
+<text x="232.0" y="416.0" font-size="10.7" fill="#4b5563" text-anchor="start" font-weight="400">Closer in meters, farther in minutes: West curb (45.7 m) misses more (43.9%) than East opposite (74.2 m, 30.6%).</text>
+<rect x="228" y="454" width="14" height="12" rx="2" fill="#0b7a6e" stroke="#d1d5db"/>
+<text x="248.0" y="464.0" font-size="11" fill="#374151" text-anchor="start" font-weight="400">Walk green (legal to step off)</text>
+<rect x="434" y="454" width="14" height="12" rx="2" fill="#f59e0b" stroke="#d1d5db"/>
+<text x="454.0" y="464.0" font-size="11" fill="#374151" text-anchor="start" font-weight="400">Flashing red clearance (6 s)</text>
+<rect x="622" y="454" width="14" height="12" rx="2" fill="#fde8e4" stroke="#d1d5db"/>
+<text x="642.0" y="464.0" font-size="11" fill="#374151" text-anchor="start" font-weight="400">Pedestrian red</text>
+<rect x="738" y="454" width="14" height="12" rx="2" fill="#1e293b" stroke="#d1d5db"/>
+<text x="758.0" y="464.0" font-size="11" fill="#374151" text-anchor="start" font-weight="400">NB buses stopped at platform</text>
+<rect x="24" y="486" width="912" height="134" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="42.0" y="510.0" font-size="13" fill="#0f172a" text-anchor="start" font-weight="700">How a resident can check this at Parada Paraíso (Av. Pereira Barreto × Parque Central) in 10 minutes:</text>
+<text x="42.0" y="532.0" font-size="11.2" fill="#334155" text-anchor="start" font-weight="400">1. Stand at the Parque Central crosswalk (S04) with a phone stopwatch. Time 5 cycles green-to-green plus steady Walk duration.</text>
+<text x="42.0" y="552.0" font-size="11.2" fill="#334155" text-anchor="start" font-weight="400">2. Reset lap each time Walk turns green. Log when each northbound ABD bus stops and leaves, vs. your ~41 m walk (35–55 s).</text>
+<text x="42.0" y="572.0" font-size="11.2" fill="#334155" text-anchor="start" font-weight="400">3. Cross to Rua Airó (West curb) for 5 cycles. Check if the median busway signal switches with S03/S04 or on its own timer.</text>
+<text x="42.0" y="600.0" font-size="10.8" fill="#64748b" text-anchor="start" font-weight="400">Uncalibrated simulation (v0.6, seeds 42–61). Signal timings and car volumes are assumptions pending Santo André DET e-SIC #12001820269.</text>
+</svg>
