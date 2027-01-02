@@ -540,7 +540,7 @@ def evaluate_boarding_for_seed(
         },
     }
 
-def run_sumo_with_stop_log(exp_id: str, s04_shift_s: int, seed: int, port: int) -> tuple[dict, list[dict]]:
+def run_sumo_with_stop_log(exp_id: str, s04_shift_s: int, seed: int, port: int | None = None) -> tuple[dict, list[dict]]:
     """
     Run one full SUMO simulation (identical settings to src/run_experiments.py) with S04 shifted by
     `s04_shift_s`, returning (road_metrics_row, stop_events_rows).
@@ -645,13 +645,13 @@ def run_sumo_with_stop_log(exp_id: str, s04_shift_s: int, seed: int, port: int) 
     return run_row, stop_rows
 
 
-def _job(args: tuple[str, int, int, int]) -> tuple[dict, list[dict]]:
+def _job(args: tuple[str, int, int, int | None]) -> tuple[dict, list[dict]]:
     return run_sumo_with_stop_log(*args)
 
 
 def simulate(workers: int) -> None:
     jobs = [(e, sh, s) for e in EXP_IDS for sh in SHIFTS_S for s in DEFAULT_SEEDS]
-    jobs = [(*j, 35200 + i) for i, j in enumerate(jobs)]
+    jobs = [(*j, None) for j in jobs]
     run_rows: list[dict] = []
     stop_rows: list[dict] = []
     with ProcessPoolExecutor(max_workers=workers) as pool:

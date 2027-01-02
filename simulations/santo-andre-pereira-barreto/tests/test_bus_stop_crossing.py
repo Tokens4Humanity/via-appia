@@ -141,7 +141,7 @@ def test_circular_bus_profile_never_collapses_dwell_on_wraparound():
 
 
 def test_live_sumo_run_logs_paraiso_stops_and_is_safe():
-    metrics, stops = run_sumo_with_stop_log("EXP-02", -75, seed=42, port=19180)
+    metrics, stops = run_sumo_with_stop_log("EXP-02", -75, seed=42)
     assert metrics["collisions"] == 0
     assert metrics["teleports"] == 0
     assert metrics["unfinished_measured"] == 0

@@ -293,7 +293,7 @@
       fieldSub: "Stand on the Parque Central / Hospital Mário Covas sidewalk at the Av. Pereira Barreto zebra crossing (S04). No faces or license plates needed.",
       fieldSteps: [
         "<b>Measure the S04 cycle (5 cycles):</b> Start a lap timer when the pedestrian Walk light turns green. Record the total cycle length (green-to-green), steady green Walk duration, and flashing-red duration.",
-        "<b>Log northbound ABD bus arrivals relative to Walk-green:</b> Reset the lap each time S04 Walk turns green and note the second each northbound bus (285, 286, 287) opens and closes its doors. Compare the gap against your own 41 m walk time (~35–55 s).",
+        "<b>Log northbound ABD bus arrivals and door dwell relative to Walk-green:</b> Reset the lap each time S04 Walk turns green and note the second each northbound bus (285, 286, 287) opens and closes its doors (door-open to door-close dwell at Paraíso — and, if possible, at the three upstream stations before it, since upstream dwell shifts arrival timing). Compare the gap against your own 41 m walk time (~35–55 s).",
         "<b>Check the Rua Airó side and the median busway light (5 cycles):</b> Cross to the West curb. Check whether the median busway pedestrian signal switches together with S03/S04 or runs on a separate timer (the SUMO network's default 90 s cycle)."
       ],
       moreTitle: "Southbound comparison, busway-signal sensitivity, sources and limits",
@@ -312,6 +312,7 @@
         `The published SUMO network leaves the median Corredor ABD crossing (node 6848385285) on SUMO's default 90 s cycle (5.0 s walk + 5.0 s all-red clearance). Sweeping its arbitrary offset across 0–80 s moves NB West misses across ${n(sw2.min_missed_pct, 1)}–${n(sw2.max_missed_pct, 1)}% in EXP-02 (${n(sw0.min_missed_pct, 1)}–${n(sw0.max_missed_pct, 1)}% in EXP-00) — still above East opposite at every offset. We also show the S03-only / S04-only synced sensitivity.`,
         "In the published v0.6 SUMO network, the northbound Parada Paraíso stop is snapped 31.3 m south (upstream) of node 6848385285 (~50 m upstream of GTFS stop 336 / OSM shelter 6848385286). Walking distances are measured to observed GTFS/OSM shelters; boarding timestamps come from SUMO's v0.6 bus stop.",
         "A rider boards the earliest trunk bus (same line or any ABD line) departing at or after platform arrival. Walking speed is fixed per trial (0.75–1.20 m/s) and riders never step off during flashing red (CONTRAN Vol. V).",
+        "Assumed bus dwell (16–28 s, median 22 s) shifts when buses arrive inside the 150 s cycle: shorter or longer dwell keeps the West-curb penalty and the two-way trade-off intact, but changes which exact S04 shift (−45 s / −75 s) helps northbound riders.",
         "Zero collisions, zero teleports, and zero unfinished trips occurred across all 160 committed runs."
       ]
     },
@@ -371,7 +372,7 @@
       fieldSub: "Fique na calçada do Parque Central / Hospital Mário Covas junto à faixa semaforizada da Av. Pereira Barreto (S04). Não precisa filmar rostos nem placas.",
       fieldSteps: [
         "<b>Meça o ciclo do S04 (5 ciclos):</b> Dispare o cronômetro quando abrir o verde do pedestre. Anote o ciclo total (verde até o próximo verde), a duração do verde fixo e do vermelho piscante.",
-        "<b>Marque a chegada dos trólebus sentido Centro após abrir o verde:</b> A cada abertura do verde do S04, zere a volta e anote em qual segundo cada ônibus (285, 286, 287) abre e fecha as portas. Compare com o tempo real da sua caminhada de ~41 m (35–55 s).",
+        "<b>Marque a chegada e o tempo de parada dos trólebus sentido Centro após abrir o verde:</b> A cada abertura do verde do S04, zere a volta e anote em qual segundo cada ônibus (285, 286, 287) abre e fecha as portas (tempo de porta aberta no Paraíso — e, se possível, nas três paradas anteriores, que deslocam o instante de chegada). Compare com o tempo real da sua caminhada de ~41 m (35–55 s).",
         "<b>Confira o lado da Rua Airó e a travessia da canaleta (5 ciclos):</b> Atravesse para a calçada oeste e observe se o semáforo de pedestre da canaleta abre junto com o S03/S04 ou num ciclo separado (na rede do SUMO ele roda em 90 s)."
       ],
       moreTitle: "Sentido São Bernardo, sensibilidade do sinal da canaleta, fontes e limites",
@@ -390,6 +391,7 @@
         `A rede SUMO publicada deixa a travessia central da canaleta (nó 6848385285) no ciclo padrão de 90 s (5,0 s de verde + 5,0 s de vermelho geral). Variar sua defasagem arbitrária de 0 a 80 s move as perdas do lado oeste entre ${n(sw2.min_missed_pct, 1)}% e ${n(sw2.max_missed_pct, 1)}% na EXP-02 (${n(sw0.min_missed_pct, 1)}–${n(sw0.max_missed_pct, 1)}% na EXP-00) — ainda acima do lado leste em frente ao ponto em todas as defasagens.`,
         "Na rede v0.6 publicada do SUMO, o ponto sentido Centro fica posicionado 31,3 m ao sul (antes) do nó 6848385285 (~50 m antes do ponto GTFS 336 / abrigo OSM 6848385286). As distâncias a pé seguem os abrigos observados; os horários de parada vêm do ponto v0.6 no SUMO.",
         "O passageiro embarca no primeiro ônibus elegível (mesma linha ou qualquer ABD) que parte no instante ou após chegar à plataforma. A velocidade é fixa por cenário (0,75–1,20 m/s) e o pedestre não inicia travessia no vermelho piscante (CONTRAN Vol. V).",
+        "O tempo de parada assumido (16–28 s, mediana 22 s) desloca o instante de chegada dos ônibus no ciclo de 150 s: paradas mais curtas ou mais longas mantêm a penalidade do lado oeste e o dilema sem almoço grátis, mas mudam qual avanço exato do S04 (−45 s / −75 s) ajuda o sentido Centro.",
         "Houve zero colisões, zero teleportes e zero viagens inacabadas nas 160 simulações."
       ]
     }
